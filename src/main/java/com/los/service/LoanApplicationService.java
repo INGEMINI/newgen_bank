@@ -31,6 +31,7 @@ import java.util.List;
  * Enterprise Service orchestrating the complete Loan Origination Lifecycle.
  * Implements strict ACID transactions, finite state machine transitions, and audit trails.
  */
+// [Hinglish] Ye main service class poore Loan Origination lifecycle (draft, update, submit, review, disburse aur history queries) ko ACID transactions aur strict state transitions ke saath manage karti hai.
 public class LoanApplicationService {
 
     private final LoanApplicationDAO applicationDAO;
@@ -42,6 +43,7 @@ public class LoanApplicationService {
     private final EligibilityRuleEngine ruleEngine;
     private final AppConfig config;
 
+    // [Hinglish] Default constructor jo saare DAOs, helper services, rule engine aur AppConfig ke default instances initialize karta hai.
     public LoanApplicationService() {
         this.applicationDAO = new LoanApplicationDAO();
         this.customerDAO = new CustomerDAO();
@@ -53,6 +55,7 @@ public class LoanApplicationService {
         this.config = AppConfig.getInstance();
     }
 
+    // [Hinglish] Parameterized constructor jo testing ya dependency injection ke liye saare DAOs, services aur config accept karta hai.
     public LoanApplicationService(LoanApplicationDAO applicationDAO, CustomerDAO customerDAO,
                                  DisbursementDAO disbursementDAO, ApplicationHistoryDAO historyDAO,
                                  IdGeneratorService idGeneratorService, FinancialCalculationService financialService,
@@ -70,6 +73,7 @@ public class LoanApplicationService {
     /**
      * Creates a new Loan Application in DRAFT status.
      */
+    // [Hinglish] Ye method inputs validate karta hai, customer existence aur active application constraint check karta hai, EMI/FOIR calculate karke unique application number ke saath DRAFT loan application aur audit history save karta hai, aur created LoanApplication return karta hai.
     public LoanApplication createDraft(LoanApplication app, String performedBy) {
         validateDraftInputs(app);
         String user = (performedBy != null && !performedBy.trim().isEmpty()) ? performedBy.trim() : "SYSTEM";
@@ -140,6 +144,7 @@ public class LoanApplicationService {
     /**
      * Updates an existing application draft. Strictly permitted ONLY while status is DRAFT.
      */
+    // [Hinglish] Ye method sirf DRAFT status wali loan application ke parameters update karta hai, EMI/FOIR dubara calculate karke DB update aur audit history record karta hai, aur updated LoanApplication return karta hai.
     public LoanApplication updateDraft(LoanApplication app, String performedBy) {
         if (app.getApplicationId() == null) {
             throw new ValidationException("Application ID is required for updating draft.");
@@ -209,6 +214,7 @@ public class LoanApplicationService {
      *  - If eligible -> Transitions to UNDER_REVIEW
      *  - If ineligible -> Transitions to REJECTED (storing all failure reasons)
      */
+    // [Hinglish] Ye method DRAFT application ko submit karke EligibilityRuleEngine chalata hai; eligible hone par UNDER_REVIEW aur fail hone par REJECTED status me move karke history log save karta hai aur updated LoanApplication return karta hai.
     public LoanApplication submitApplication(Long applicationId, String performedBy) {
         String user = (performedBy != null && !performedBy.trim().isEmpty()) ? performedBy.trim() : "SYSTEM";
 
@@ -275,6 +281,7 @@ public class LoanApplicationService {
      *  - If approve = true -> Transitions to CREDIT_APPROVAL (retaining requested amount & tenure)
      *  - If approve = false -> Transitions to REJECTED (requires non-blank rejection reason)
      */
+    // [Hinglish] Ye method UNDER_REVIEW application par credit reviewer ka decision (approve ya reject with mandatory reason) record karke status CREDIT_APPROVAL ya REJECTED me badalta hai aur updated LoanApplication return karta hai.
     public LoanApplication reviewApplication(Long applicationId, boolean approve, String reviewerCode, String decisionReason, String performedBy) {
         String reviewer = (reviewerCode != null && !reviewerCode.trim().isEmpty()) ? reviewerCode.trim() : "CREDIT_OFFICER";
         String user = (performedBy != null && !performedBy.trim().isEmpty()) ? performedBy.trim() : reviewer;
@@ -331,6 +338,7 @@ public class LoanApplicationService {
      * Executes single payout disbursement for approved loan.
      * Transitions status: CREDIT_APPROVAL -> DISBURSED
      */
+    // [Hinglish] Ye method CREDIT_APPROVAL wali application ke liye unique reference ke saath full payout disburse karta hai, status ko DISBURSED karta hai, audit trail save karta hai aur Disbursement object return karta hai.
     public Disbursement disburseLoan(Long applicationId, String reference, String performedBy) {
         String user = (performedBy != null && !performedBy.trim().isEmpty()) ? performedBy.trim() : "DISBURSEMENT_OFFICER";
 
@@ -391,6 +399,7 @@ public class LoanApplicationService {
         }
     }
 
+    // [Hinglish] Ye method applicationId ke basis par database se LoanApplication fetch karta hai aur na milne par EntityNotFoundException throw karta hai.
     public LoanApplication getApplicationById(Long applicationId) {
         try (Connection conn = DatabaseConfig.getConnection()) {
             return applicationDAO.findById(conn, applicationId)
@@ -400,6 +409,7 @@ public class LoanApplicationService {
         }
     }
 
+    // [Hinglish] Ye method application number (appNumber) ke zariye LoanApplication fetch karke return karta hai.
     public LoanApplication getApplicationByNumber(String appNumber) {
         try (Connection conn = DatabaseConfig.getConnection()) {
             return applicationDAO.findByApplicationNumber(conn, appNumber)
@@ -409,6 +419,7 @@ public class LoanApplicationService {
         }
     }
 
+    // [Hinglish] Ye method kisi specific customerId ki sabhi loan applications ki list fetch karke return karta hai.
     public List<LoanApplication> getApplicationsByCustomer(String customerId) {
         try (Connection conn = DatabaseConfig.getConnection()) {
             return applicationDAO.findByCustomerId(conn, customerId);
@@ -417,6 +428,7 @@ public class LoanApplicationService {
         }
     }
 
+    // [Hinglish] Ye method kisi applicationId ke saare audit history events ki list fetch karke return karta hai.
     public List<ApplicationHistory> getApplicationHistory(Long applicationId) {
         try (Connection conn = DatabaseConfig.getConnection()) {
             return historyDAO.findByApplicationId(conn, applicationId);
@@ -425,6 +437,7 @@ public class LoanApplicationService {
         }
     }
 
+    // [Hinglish] Ye method database me maujood sabhi loan applications ki list fetch karke return karta hai.
     public List<LoanApplication> getAllApplications() {
         try (Connection conn = DatabaseConfig.getConnection()) {
             return applicationDAO.findAll(conn);
@@ -433,6 +446,7 @@ public class LoanApplicationService {
         }
     }
 
+    // [Hinglish] Ye method product aur status ke optional filters laga kar matching loan applications ki list return karta hai.
     public List<LoanApplication> filterApplications(ProductType product, ApplicationStatus status) {
         try (Connection conn = DatabaseConfig.getConnection()) {
             return applicationDAO.filterApplications(conn, product, status);
@@ -441,6 +455,7 @@ public class LoanApplicationService {
         }
     }
 
+    // [Hinglish] Ye private helper method draft application ke required fields (customerId, product, branch, positive amount/tenure/income, non-negative obligations) validate karta hai aur galti hone par ValidationException throw karta hai.
     private void validateDraftInputs(LoanApplication app) {
         List<String> errors = new ArrayList<>();
         if (app == null) {

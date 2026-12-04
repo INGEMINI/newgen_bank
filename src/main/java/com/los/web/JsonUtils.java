@@ -21,11 +21,14 @@ import java.util.Map;
 /**
  * Lightweight JSON Serialization Utility for JDK HTTP Server without external dependencies.
  */
+// [Hinglish] Ye utility class Java models aur report lists ko bina external library ke JSON string mein convert karti hai aur JSON string parse karti hai.
 public class JsonUtils {
 
+    // [Hinglish] Private constructor taaki is utility class ka object na banaya ja sake.
     private JsonUtils() {
     }
 
+    // [Hinglish] Ye method string ke special characters (jaise quotes, newline, backslash) ko JSON-safe format mein escape karta hai.
     public static String escape(String s) {
         if (s == null) return "";
         return s.replace("\\", "\\\\")
@@ -37,6 +40,7 @@ public class JsonUtils {
                 .replace("\t", "\\t");
     }
 
+    // [Hinglish] Ye method AppUser object ko JSON string mein convert karta hai.
     public static String toJson(com.los.model.AppUser u) {
         if (u == null) return "null";
         return String.format(
@@ -50,6 +54,7 @@ public class JsonUtils {
         );
     }
 
+    // [Hinglish] Ye method AppUser objects ki list ko JSON array string mein convert karta hai.
     public static String userListToJson(List<com.los.model.AppUser> list) {
         StringBuilder sb = new StringBuilder("[");
         for (int i = 0; i < list.size(); i++) {
@@ -60,6 +65,7 @@ public class JsonUtils {
         return sb.toString();
     }
 
+    // [Hinglish] Ye method Customer object ko JSON string mein convert karta hai.
     public static String toJson(Customer c) {
         if (c == null) return "null";
         return String.format(
@@ -74,6 +80,7 @@ public class JsonUtils {
         );
     }
 
+    // [Hinglish] Ye method LoanApplication object ko formatted currency aur saare fields ke saath JSON string mein convert karta hai.
     public static String toJson(LoanApplication app) {
         if (app == null) return "null";
         return String.format(
@@ -104,6 +111,7 @@ public class JsonUtils {
         );
     }
 
+    // [Hinglish] Ye method Disbursement object ko JSON string mein convert karta hai.
     public static String toJson(Disbursement d) {
         if (d == null) return "null";
         return String.format(
@@ -117,6 +125,7 @@ public class JsonUtils {
         );
     }
 
+    // [Hinglish] Ye method ApplicationHistory object ko JSON string mein convert karta hai.
     public static String toJson(ApplicationHistory h) {
         if (h == null) return "null";
         return String.format(
@@ -132,6 +141,7 @@ public class JsonUtils {
         );
     }
 
+    // [Hinglish] Ye method Customer list ko JSON array string mein convert karta hai.
     public static String customerListToJson(List<Customer> list) {
         StringBuilder sb = new StringBuilder("[");
         for (int i = 0; i < list.size(); i++) {
@@ -142,6 +152,7 @@ public class JsonUtils {
         return sb.toString();
     }
 
+    // [Hinglish] Ye method LoanApplication list ko JSON array string mein convert karta hai.
     public static String applicationListToJson(List<LoanApplication> list) {
         StringBuilder sb = new StringBuilder("[");
         for (int i = 0; i < list.size(); i++) {
@@ -152,6 +163,7 @@ public class JsonUtils {
         return sb.toString();
     }
 
+    // [Hinglish] Ye method ApplicationHistory list ko JSON array string mein convert karta hai.
     public static String historyListToJson(List<ApplicationHistory> list) {
         StringBuilder sb = new StringBuilder("[");
         for (int i = 0; i < list.size(); i++) {
@@ -162,6 +174,7 @@ public class JsonUtils {
         return sb.toString();
     }
 
+    // [Hinglish] Ye method Application Register report items ko JSON array mein convert karta hai.
     public static String registerReportToJson(List<ApplicationRegisterItem> list) {
         StringBuilder sb = new StringBuilder("[");
         for (int i = 0; i < list.size(); i++) {
@@ -188,6 +201,7 @@ public class JsonUtils {
         return sb.toString();
     }
 
+    // [Hinglish] Ye method Pipeline Summary (product/branch) report items ko JSON array mein convert karta hai.
     public static String pipelineReportToJson(List<PipelineSummaryItem> list) {
         StringBuilder sb = new StringBuilder("[");
         for (int i = 0; i < list.size(); i++) {
@@ -207,6 +221,7 @@ public class JsonUtils {
         return sb.toString();
     }
 
+    // [Hinglish] Ye method Disbursement Summary report items ko JSON array mein convert karta hai.
     public static String disbursementReportToJson(List<DisbursementSummaryItem> list) {
         StringBuilder sb = new StringBuilder("[");
         for (int i = 0; i < list.size(); i++) {
@@ -225,6 +240,7 @@ public class JsonUtils {
         return sb.toString();
     }
 
+    // [Hinglish] Ye method Overdue Review report items ko JSON array mein convert karta hai.
     public static String overdueReportToJson(List<OverdueReviewItem> list) {
         StringBuilder sb = new StringBuilder("[");
         for (int i = 0; i < list.size(); i++) {
@@ -248,6 +264,7 @@ public class JsonUtils {
         return sb.toString();
     }
 
+    // [Hinglish] Ye method un customers ki report list ko JSON array mein convert karta hai jinka abhi disbursement nahi hua.
     public static String noDisbursementReportToJson(List<CustomerWithoutDisbursementItem> list) {
         StringBuilder sb = new StringBuilder("[");
         for (int i = 0; i < list.size(); i++) {
@@ -266,6 +283,7 @@ public class JsonUtils {
         return sb.toString();
     }
 
+    // [Hinglish] Ye method Repeat Applicants report items ko JSON array mein convert karta hai.
     public static String repeatApplicantsReportToJson(List<RepeatApplicantItem> list) {
         StringBuilder sb = new StringBuilder("[");
         for (int i = 0; i < list.size(); i++) {
@@ -288,6 +306,7 @@ public class JsonUtils {
     /**
      * Minimalist JSON string parser to convert a JSON object string into a Map of key-value pairs.
      */
+    // [Hinglish] Ye method flat JSON object string ko parse karke key-value Map mein convert karta hai.
     public static Map<String, String> parseJsonObject(String json) {
         Map<String, String> map = new HashMap<>();
         if (json == null) return map;
@@ -329,6 +348,7 @@ public class JsonUtils {
         return map;
     }
 
+    // [Hinglish] Ye helper method string ke aage-peeche ke quotes hatata hai aur escaped quotes/slashes ko normal karta hai.
     private static String unquote(String s) {
         if (s == null) return "";
         s = s.trim();

@@ -48,6 +48,7 @@ import java.util.Map;
 /**
  * Enterprise HTTP Request Router & Dynamic Role-Based Access Control (RBAC) Controller.
  */
+// [Hinglish] Ye main HTTP handler class saari incoming API aur static file requests ko route karti hai aur RBAC permissions check karti hai.
 public class LosHttpHandler implements HttpHandler {
 
     private final CustomerService customerService;
@@ -59,6 +60,7 @@ public class LosHttpHandler implements HttpHandler {
     private final SupabaseClient supabaseClient;
     private final AppConfig config;
 
+    // [Hinglish] Constructor saari required services, DAOs, Supabase client aur AppConfig ko initialize karta hai.
     public LosHttpHandler() {
         this.customerService = new CustomerService();
         this.applicationService = new LoanApplicationService();
@@ -70,6 +72,7 @@ public class LosHttpHandler implements HttpHandler {
         this.config = AppConfig.getInstance();
     }
 
+    // [Hinglish] Ye main entry-point method har HTTP request ko handle karta hai: CORS set karta hai, user role nikalta hai, aur sahi endpoint handler ko call karta hai.
     @Override
     public void handle(HttpExchange exchange) throws IOException {
         String method = exchange.getRequestMethod();
@@ -195,6 +198,7 @@ public class LosHttpHandler implements HttpHandler {
      * Resolves caller UserContext dynamically from HTTP headers.
      * Checks Authorization (Bearer Supabase key), X-User-Role, and X-User-Name.
      */
+    // [Hinglish] Ye method HTTP headers (Authorization, X-User-Role, X-User-Name) se caller ka UserContext aur role resolve karta hai.
     private UserContext resolveUserContext(HttpExchange exchange) {
         String authHeader = exchange.getRequestHeaders().getFirst("Authorization");
         String roleHeader = exchange.getRequestHeaders().getFirst("X-User-Role");
@@ -219,6 +223,7 @@ public class LosHttpHandler implements HttpHandler {
         return UserContext.DEFAULT_OFFICER;
     }
 
+    // [Hinglish] Ye method /api/health endpoint handle karta hai aur DB connectivity, version aur config status JSON mein return karta hai.
     private void handleHealth(HttpExchange exchange) throws IOException {
         String dbProduct = "Unknown";
         String dbVersion = "Unknown";
@@ -256,6 +261,7 @@ public class LosHttpHandler implements HttpHandler {
         sendJsonResponse(exchange, statusCode, json);
     }
 
+    // [Hinglish] Ye method database se saare app users fetch karke JSON mein return karta hai.
     private void handleListUsers(HttpExchange exchange) throws IOException {
         try (Connection conn = DatabaseConfig.getConnection()) {
             List<AppUser> users = userDAO.findAll(conn);
@@ -265,11 +271,13 @@ public class LosHttpHandler implements HttpHandler {
         }
     }
 
+    // [Hinglish] Ye method saare registered customers ki list return karta hai.
     private void handleListCustomers(HttpExchange exchange) throws IOException {
         var list = customerService.getAllCustomers();
         sendJsonResponse(exchange, 200, JsonUtils.customerListToJson(list));
     }
 
+    // [Hinglish] Ye method POST request body se customer details padhkar naya customer register karta hai.
     private void handleCreateCustomer(HttpExchange exchange) throws IOException {
         String body = readRequestBody(exchange);
         Map<String, String> map = JsonUtils.parseJsonObject(body);
@@ -288,11 +296,13 @@ public class LosHttpHandler implements HttpHandler {
         sendJsonResponse(exchange, 201, JsonUtils.toJson(created));
     }
 
+    // [Hinglish] Ye method customer ID ke basis par ek specific customer ki details return karta hai.
     private void handleGetCustomer(HttpExchange exchange, String id) throws IOException {
         Customer c = customerService.getCustomerById(id);
         sendJsonResponse(exchange, 200, JsonUtils.toJson(c));
     }
 
+    // [Hinglish] Ye method query params (product, status) ke hisaab se loan applications filter karke return karta hai.
     private void handleListApplications(HttpExchange exchange) throws IOException {
         Map<String, String> query = parseQueryParams(exchange.getRequestURI().getQuery());
         ProductType prod = null;
@@ -309,6 +319,7 @@ public class LosHttpHandler implements HttpHandler {
         sendJsonResponse(exchange, 200, JsonUtils.applicationListToJson(list));
     }
 
+    // [Hinglish] Ye method POST body se loan details lekar ek nayi DRAFT loan application create karta hai.
     private void handleCreateDraftApplication(HttpExchange exchange, UserContext userContext) throws IOException {
         String body = readRequestBody(exchange);
         Map<String, String> map = JsonUtils.parseJsonObject(body);
@@ -337,6 +348,7 @@ public class LosHttpHandler implements HttpHandler {
         sendJsonResponse(exchange, 201, JsonUtils.toJson(created));
     }
 
+    // [Hinglish] Ye method /api/applications/{id}/... wale sub-routes (get, edit draft, history, submit, review, disburse) handle karta hai.
     private void handleApplicationSubpaths(HttpExchange exchange, String path, String method, UserContext userContext) throws IOException {
         String sub = path.substring("/api/applications/".length());
         String[] parts = sub.split("/");
@@ -420,6 +432,7 @@ public class LosHttpHandler implements HttpHandler {
         sendMethodNotAllowed(exchange);
     }
 
+    // [Hinglish] Ye method /api/reports/... endpoints (register, pipeline, disbursements, overdue, no-disbursement, repeat-applicants) handle karta hai.
     private void handleReports(HttpExchange exchange, String path) throws IOException {
         if (path.equals("/api/reports/register")) {
             Map<String, String> q = parseQueryParams(exchange.getRequestURI().getQuery());
@@ -471,6 +484,7 @@ public class LosHttpHandler implements HttpHandler {
         sendJsonResponse(exchange, 404, "{\"error\":\"Report not found: " + JsonUtils.escape(path) + "\"}");
     }
 
+    // [Hinglish] Ye method OverdueReviewMonitor aur CoreBankingPushUtility background jobs ko manually trigger karta hai.
     private void handleRunUtilities(HttpExchange exchange) throws IOException {
         UtilityRun run1 = overdueMonitor.executeJob();
         UtilityRun run2 = coreBankingPushUtility.executeJob();
@@ -483,6 +497,7 @@ public class LosHttpHandler implements HttpHandler {
         sendJsonResponse(exchange, 200, json);
     }
 
+    // [Hinglish] Ye method pending reviews ka CSV generate karke downloadable file ke roop mein bhejta hai.
     private void handleDownloadCsv(HttpExchange exchange) throws IOException {
         String csv = overdueMonitor.generateCsvString();
         String dateStr = config.getBusinessDate().format(DateTimeFormatter.ofPattern("yyyyMMdd"));
@@ -497,6 +512,7 @@ public class LosHttpHandler implements HttpHandler {
         }
     }
 
+    // [Hinglish] Ye method frontend HTML/CSS/JS static files ko disk ya classpath se read karke serve karta hai.
     private void serveStaticFile(HttpExchange exchange, String path) throws IOException {
         String relPath = path.equals("/") || path.equals("/index.html") ? "public/index.html" : path.substring(1);
         File file = new File(relPath);
@@ -529,6 +545,7 @@ public class LosHttpHandler implements HttpHandler {
         }
     }
 
+    // [Hinglish] Ye helper method JSON string ko UTF-8 bytes mein convert karke HTTP response bhejta hai.
     private void sendJsonResponse(HttpExchange exchange, int statusCode, String json) throws IOException {
         byte[] bytes = json.getBytes(StandardCharsets.UTF_8);
         exchange.getResponseHeaders().set("Content-Type", "application/json; charset=UTF-8");
@@ -538,16 +555,19 @@ public class LosHttpHandler implements HttpHandler {
         }
     }
 
+    // [Hinglish] Ye helper method 405 Method Not Allowed error response bhejta hai.
     private void sendMethodNotAllowed(HttpExchange exchange) throws IOException {
         sendJsonResponse(exchange, 405, "{\"error\":\"Method Not Allowed\"}");
     }
 
+    // [Hinglish] Ye helper method browser cross-origin requests allow karne ke liye CORS headers add karta hai.
     private void addCorsHeaders(HttpExchange exchange) {
         exchange.getResponseHeaders().set("Access-Control-Allow-Origin", "*");
         exchange.getResponseHeaders().set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
         exchange.getResponseHeaders().set("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Requested-With, X-User-Role, X-User-Name");
     }
 
+    // [Hinglish] Ye helper method HTTP request ki body stream ko poora read karke UTF-8 string return karta hai.
     private String readRequestBody(HttpExchange exchange) throws IOException {
         try (InputStream is = exchange.getRequestBody();
              ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
@@ -560,6 +580,7 @@ public class LosHttpHandler implements HttpHandler {
         }
     }
 
+    // [Hinglish] Ye helper method URL query string (e.g. product=PERSONAL&status=DRAFT) ko decode karke Map mein convert karta hai.
     private Map<String, String> parseQueryParams(String query) {
         Map<String, String> map = new HashMap<>();
         if (query == null || query.trim().isEmpty()) return map;

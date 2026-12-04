@@ -11,6 +11,7 @@ import java.time.Period;
  * Implements standard Equated Monthly Installment (EMI) and
  * Fixed Obligation to Income Ratio (FOIR) calculations using pure BigDecimal (Scale 2, HALF_UP).
  */
+// [Hinglish] Ye service class BigDecimal ki madad se accurate financial calculations jaise EMI, FOIR aur customer age calculate karti hai.
 public class FinancialCalculationService {
 
     private static final MathContext MC = MathContext.DECIMAL128;
@@ -33,6 +34,7 @@ public class FinancialCalculationService {
      * @param tenureMonths tenure in months (n)
      * @return monthly EMI rounded to scale 2 HALF_UP
      */
+    // [Hinglish] Ye method principal, annualInterestRate aur tenureMonths lekar standard reducing-balance formula se monthly EMI calculate karta hai aur 2 decimal tak round karke BigDecimal return karta hai.
     public BigDecimal calculateEMI(BigDecimal principal, BigDecimal annualInterestRate, int tenureMonths) {
         if (principal == null || annualInterestRate == null || tenureMonths <= 0 || principal.signum() <= 0) {
             return BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
@@ -71,6 +73,7 @@ public class FinancialCalculationService {
      * @param monthlyIncome monthly net income
      * @return FOIR percentage rounded to scale 2 HALF_UP
      */
+    // [Hinglish] Ye method existingObligations, proposedEmi aur monthlyIncome ke basis par FOIR percentage calculate karke scale 2 tak round karke return karta hai.
     public BigDecimal calculateFOIR(BigDecimal existingObligations, BigDecimal proposedEmi, BigDecimal monthlyIncome) {
         if (monthlyIncome == null || monthlyIncome.signum() <= 0) {
             return new BigDecimal("100.00");
@@ -86,6 +89,7 @@ public class FinancialCalculationService {
     /**
      * Calculates completed years of age as of a specific business date using Period.between.
      */
+    // [Hinglish] Ye method dateOfBirth aur businessDate ke beech poore hue saalon (completed years) me customer ki umar calculate karke int return karta hai.
     public int calculateAge(LocalDate dateOfBirth, LocalDate businessDate) {
         if (dateOfBirth == null || businessDate == null) {
             return 0;

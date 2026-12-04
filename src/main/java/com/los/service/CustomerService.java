@@ -20,6 +20,7 @@ import java.util.regex.Pattern;
 /**
  * Service orchestrating Customer lifecycle operations.
  */
+// [Hinglish] Ye service class customer ke poore lifecycle operations (registration, search, validation) ko manage karti hai.
 public class CustomerService {
 
     private static final Pattern MOBILE_PATTERN = Pattern.compile("^[0-9]{10}$");
@@ -28,12 +29,14 @@ public class CustomerService {
     private final IdGeneratorService idGeneratorService;
     private final AppConfig config;
 
+    // [Hinglish] Default constructor jo CustomerDAO, IdGeneratorService aur AppConfig ke default instances initialize karta hai.
     public CustomerService() {
         this.customerDAO = new CustomerDAO();
         this.idGeneratorService = new IdGeneratorService();
         this.config = AppConfig.getInstance();
     }
 
+    // [Hinglish] Parameterized constructor jo testing ya custom dependency injection ke liye CustomerDAO, IdGeneratorService aur AppConfig accept karta hai.
     public CustomerService(CustomerDAO customerDAO, IdGeneratorService idGeneratorService, AppConfig config) {
         this.customerDAO = customerDAO;
         this.idGeneratorService = idGeneratorService;
@@ -43,6 +46,7 @@ public class CustomerService {
     /**
      * Registers a new customer with validation and collision-checked ID generation.
      */
+    // [Hinglish] Ye method naye customer ko register karta hai: pehle input validate karta hai, duplicate mobile check karta hai, unique ID generate karke DB me insert aur commit karta hai, aur saved Customer object return karta hai.
     public Customer registerCustomer(Customer customer) {
         validateCustomerInput(customer);
 
@@ -73,6 +77,7 @@ public class CustomerService {
         }
     }
 
+    // [Hinglish] Ye method customerId ke zariye database se customer dhoondhta hai; agar ID blank ho ya customer na mile to exception throw karta hai, warna Customer return karta hai.
     public Customer getCustomerById(String customerId) {
         if (customerId == null || customerId.trim().isEmpty()) {
             throw new ValidationException("Customer ID cannot be empty.");
@@ -85,6 +90,7 @@ public class CustomerService {
         }
     }
 
+    // [Hinglish] Ye method 10-digit mobile number validate karke database se matching customer fetch aur return karta hai.
     public Customer getCustomerByMobile(String mobile) {
         if (mobile == null || !MOBILE_PATTERN.matcher(mobile.trim()).matches()) {
             throw new ValidationException("Invalid 10-digit mobile number: " + mobile);
@@ -97,6 +103,7 @@ public class CustomerService {
         }
     }
 
+    // [Hinglish] Ye method database me maujood saare customers ki list fetch karke return karta hai.
     public List<Customer> getAllCustomers() {
         try (Connection conn = DatabaseConfig.getConnection()) {
             return customerDAO.findAll(conn);
@@ -105,6 +112,7 @@ public class CustomerService {
         }
     }
 
+    // [Hinglish] Ye private helper method customer ke saare required fields (name, 10-digit mobile, future-checked DOB, address, KYC) validate karta hai aur error hone par ValidationException throw karta hai.
     private void validateCustomerInput(Customer customer) {
         List<String> errors = new ArrayList<>();
         if (customer == null) {

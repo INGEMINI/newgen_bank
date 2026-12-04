@@ -18,8 +18,10 @@ import java.util.Optional;
 /**
  * Raw JDBC DAO for managing system users and roles.
  */
+// [Hinglish] Ye DAO class system ke users (AppUser) aur unke roles ko database mein save aur fetch karne ke liye hai.
 public class AppUserDAO {
 
+    // [Hinglish] Ye method naye AppUser record ko 'app_user' table mein insert karta hai (UTC timestamp ke saath), user object mein generated userId set karta hai, aur generated userId (Long) return karta hai.
     public Long insert(Connection conn, AppUser user) throws SQLException {
         String sql = """
             INSERT INTO app_user (username, full_name, role, email, branch_code, created_at)
@@ -46,6 +48,7 @@ public class AppUserDAO {
         throw new SQLException("Failed to retrieve generated user_id");
     }
 
+    // [Hinglish] Ye method username ke base par 'app_user' table se user search karta hai aur Optional<AppUser> return karta hai (agar nahi mila toh empty).
     public Optional<AppUser> findByUsername(Connection conn, String username) throws SQLException {
         String sql = "SELECT * FROM app_user WHERE username = ?";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -59,6 +62,7 @@ public class AppUserDAO {
         return Optional.empty();
     }
 
+    // [Hinglish] Ye method 'app_user' table se saare users ko user_id ascending order mein fetch karke List<AppUser> return karta hai.
     public List<AppUser> findAll(Connection conn) throws SQLException {
         String sql = "SELECT * FROM app_user ORDER BY user_id ASC";
         List<AppUser> list = new ArrayList<>();
@@ -71,6 +75,7 @@ public class AppUserDAO {
         return list;
     }
 
+    // [Hinglish] Ye helper method SQL ResultSet ki current row ko AppUser object mein map karta hai aur created_at ko UTC OffsetDateTime mein convert karke AppUser return karta hai.
     private AppUser mapResultSet(ResultSet rs) throws SQLException {
         AppUser u = new AppUser();
         u.setUserId(rs.getLong("user_id"));

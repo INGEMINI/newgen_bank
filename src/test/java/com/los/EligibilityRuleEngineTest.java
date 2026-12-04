@@ -15,16 +15,19 @@ import java.time.LocalDate;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+// [Hinglish] Ye test class EligibilityRuleEngine ke age boundaries, loan amount limits, tenure limits, FOIR threshold aur multiple failure collection logic ko test karti hai.
 public class EligibilityRuleEngineTest {
 
     private EligibilityRuleEngine ruleEngine;
     private final LocalDate businessDate = LocalDate.of(2026, 11, 24);
 
+    // [Hinglish] Ye setup method har test case se pehle naya EligibilityRuleEngine object initialize karta hai. Koi value return nahi karta.
     @BeforeEach
     void setUp() {
         ruleEngine = new EligibilityRuleEngine();
     }
 
+    // [Hinglish] Ye helper method di gayi dob (Date of Birth) ke saath ek test Customer object banata hai aur use return karta hai.
     private Customer createCustomer(LocalDate dob) {
         Customer c = new Customer();
         c.setCustomerId("CUST-123456");
@@ -36,6 +39,7 @@ public class EligibilityRuleEngineTest {
         return c;
     }
 
+    // [Hinglish] Ye helper method product, amount, tenure, monthly income aur existing obligations parameters se ek test LoanApplication object banakar return karta hai.
     private LoanApplication createApplication(ProductType product, BigDecimal amount, int tenure, BigDecimal income, BigDecimal oblig) {
         LoanApplication app = new LoanApplication();
         app.setCustomerId("CUST-123456");
@@ -49,6 +53,7 @@ public class EligibilityRuleEngineTest {
         return app;
     }
 
+    // [Hinglish] Ye test check karta hai ki agar applicant ki age exactly 21 saal hai toh woh loan ke liye eligible mana jaye. Koi value return nahi karta.
     @Test
     @DisplayName("Age boundary: exactly 21 years -> Eligible")
     void testAge21Eligible() {
@@ -60,6 +65,7 @@ public class EligibilityRuleEngineTest {
         assertTrue(res.isEligible(), "Age 21 should be eligible");
     }
 
+    // [Hinglish] Ye test verify karta hai ki 21 saal se ek din kam (20 years 364 days) umar wale applicant ko ineligible reject kiya jaye. Koi value return nahi karta.
     @Test
     @DisplayName("Age boundary: 20 years and 364 days -> Ineligible")
     void testAge20Ineligible() {
@@ -71,6 +77,7 @@ public class EligibilityRuleEngineTest {
         assertFalse(res.isEligible(), "Age < 21 must be rejected");
     }
 
+    // [Hinglish] Ye test check karta hai ki upper age boundary yaani exactly 60 saal ke applicant ko eligible mana jaye. Koi value return nahi karta.
     @Test
     @DisplayName("Age boundary: exactly 60 years -> Eligible")
     void testAge60Eligible() {
@@ -82,6 +89,7 @@ public class EligibilityRuleEngineTest {
         assertTrue(res.isEligible(), "Age 60 should be eligible");
     }
 
+    // [Hinglish] Ye test verify karta hai ki 60 saal se zyada (61 years) umar wale applicant ki loan application reject ho jaye. Koi value return nahi karta.
     @Test
     @DisplayName("Age boundary: 61 years -> Ineligible")
     void testAge61Ineligible() {
@@ -93,6 +101,7 @@ public class EligibilityRuleEngineTest {
         assertFalse(res.isEligible(), "Age > 60 must be rejected");
     }
 
+    // [Hinglish] Ye test check karta hai ki agar DOB businessDate se future ki ho toh application reject kar di jaye. Koi value return nahi karta.
     @Test
     @DisplayName("Future DOB -> Rejected")
     void testFutureDobRejected() {
@@ -104,6 +113,7 @@ public class EligibilityRuleEngineTest {
         assertFalse(res.isEligible(), "Future DOB must be rejected");
     }
 
+    // [Hinglish] Ye test Personal Loan ki minimum (50,000) aur maximum (500,000) amount boundaries ke andar aur bahar ke cases verify karta hai. Koi value return nahi karta.
     @Test
     @DisplayName("Personal Loan: Amount bounds (50,000 to 500,000)")
     void testPersonalAmountBounds() {
@@ -126,6 +136,7 @@ public class EligibilityRuleEngineTest {
         assertFalse(ruleEngine.evaluate(c, appHigh, businessDate).isEligible());
     }
 
+    // [Hinglish] Ye test Education Loan ke liye amount bounds (1,00,000 se 10,00,000) aur tenure limit (12 se 84 mahine) ko verify karta hai. Koi value return nahi karta.
     @Test
     @DisplayName("Education Loan: Amount bounds (100,000 to 1,000,000) & Tenure (12 to 84m)")
     void testEducationBounds() {
@@ -148,6 +159,7 @@ public class EligibilityRuleEngineTest {
         assertFalse(ruleEngine.evaluate(c, appTenureFail, businessDate).isEligible());
     }
 
+    // [Hinglish] Ye test FOIR boundary check karta hai: exactly 50.00% FOIR eligible hona chahiye aur 50.00% se zyada FOIR reject hona chahiye. Koi value return nahi karta.
     @Test
     @DisplayName("FOIR Boundary Check: <= 50.00% is Eligible, > 50.00% is Ineligible")
     void testFoirBoundary() {
@@ -165,6 +177,7 @@ public class EligibilityRuleEngineTest {
         assertFalse(resFail.isEligible(), "FOIR > 50.00% must be rejected");
     }
 
+    // [Hinglish] Ye test verify karta hai ki rule engine pehle failure par rukta nahi (non-short-circuiting), balki saare failed rules ke reasons collect karke return karta hai. Koi value return nahi karta.
     @Test
     @DisplayName("Non-short-circuiting: Collects all multiple rule failures")
     void testCollectsMultipleFailures() {

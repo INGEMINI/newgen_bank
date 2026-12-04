@@ -24,16 +24,19 @@ import java.util.List;
  *      * EDUCATION: Amount 100k-1M, Tenure 12-84m, Min Income 15k, Rate 10% p.a.
  *  - FOIR threshold <= 50.00%.
  */
+// [Hinglish] Ye class loan underwriting aur eligibility rule engine hai jo saare business rules (age, product limits, income, EMI, FOIR) check karke final eligibility decide karti hai.
 public class EligibilityRuleEngine {
 
     private final AppConfig config;
     private final FinancialCalculationService financialService;
 
+    // [Hinglish] Default constructor jo AppConfig aur FinancialCalculationService ko initialize karta hai.
     public EligibilityRuleEngine() {
         this.config = AppConfig.getInstance();
         this.financialService = new FinancialCalculationService();
     }
 
+    // [Hinglish] Parameterized constructor jo custom AppConfig aur FinancialCalculationService inject karne ke liye use hota hai.
     public EligibilityRuleEngine(AppConfig config, FinancialCalculationService financialService) {
         this.config = config;
         this.financialService = financialService;
@@ -47,6 +50,7 @@ public class EligibilityRuleEngine {
      * @param businessDate evaluation reference business date
      * @return EligibilityResult containing pass/fail flag, computed EMI, computed FOIR, and list of violations
      */
+    // [Hinglish] Ye method customer, loan application aur businessDate ke basis par saare policy rules (DOB/age, amount, tenure, income, obligations, EMI aur FOIR) check karta hai aur pass/fail flag, EMI, FOIR aur reasons ke saath EligibilityResult return karta hai.
     public EligibilityResult evaluate(Customer customer, LoanApplication app, LocalDate businessDate) {
         List<String> reasons = new ArrayList<>();
 

@@ -8,6 +8,7 @@ import java.util.concurrent.TimeUnit;
  * Manages local background execution pipelines using ScheduledExecutorService.
  * Runs OverdueReviewMonitor and CoreBankingPushUtility in parallel background threads.
  */
+// [Hinglish] Ye class background pipelines (OverdueReviewMonitor aur CoreBankingPushUtility) ko ScheduledExecutorService ke through parallel daemon threads mein schedule aur manage karti hai.
 public class BackgroundPipelineScheduler {
 
     private final ScheduledExecutorService scheduler;
@@ -15,6 +16,7 @@ public class BackgroundPipelineScheduler {
     private final CoreBankingPushUtility coreBankingPushUtility;
     private boolean running = false;
 
+    // [Hinglish] Ye constructor 2 daemon worker threads wala scheduler banata hai aur overdueMonitor tatha coreBankingPushUtility instances initialize karta hai.
     public BackgroundPipelineScheduler() {
         this.scheduler = Executors.newScheduledThreadPool(2, r -> {
             Thread t = new Thread(r, "LOS-Background-Worker");
@@ -30,6 +32,7 @@ public class BackgroundPipelineScheduler {
      * Overdue Monitor runs every 10 minutes (initial delay 5 seconds).
      * Core Banking Push runs every 30 seconds (initial delay 10 seconds).
      */
+    // [Hinglish] Ye method dono background pipelines ko start karta hai agar pehle se running na ho: OverdueReviewMonitor ko 5s delay ke baad har 600s mein aur CoreBankingPushUtility ko 10s delay ke baad har 30s mein chalata hai.
     public synchronized void start() {
         if (running) {
             return;
@@ -60,6 +63,7 @@ public class BackgroundPipelineScheduler {
     /**
      * Gracefully shuts down the background pipelines.
      */
+    // [Hinglish] Ye method running background scheduler ko gracefully shutdown karta hai aur 5 seconds wait karne ke baad zarurat padne par force shutdown (shutdownNow) karta hai.
     public synchronized void stop() {
         if (!running) {
             return;
@@ -77,6 +81,7 @@ public class BackgroundPipelineScheduler {
         System.out.println("[BackgroundPipelineScheduler] Background executor pipelines stopped.");
     }
 
+    // [Hinglish] Ye method check karke batata hai ki background pipelines abhi chal rahi hain ya nahi (boolean return karta hai).
     public boolean isRunning() {
         return running;
     }

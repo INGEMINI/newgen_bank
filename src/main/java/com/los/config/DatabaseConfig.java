@@ -13,6 +13,7 @@ import java.sql.Statement;
  * Enterprise Database Configuration & Raw JDBC Connection Factory.
  * Manages PostgreSQL connections (specifically tuned for Supabase Session Pooler).
  */
+// [Hinglish] Ye configuration aur factory class PostgreSQL database connections ko manage karti hai aur classpath par maujood schema.sql se initial tables initialize karne ki suvidha deti hai.
 public class DatabaseConfig {
 
     static {
@@ -24,6 +25,7 @@ public class DatabaseConfig {
         }
     }
 
+    // [Hinglish] Ye private constructor is utility/factory class ka object bahar se banne se rokta hai.
     private DatabaseConfig() {
         // Utility / factory class
     }
@@ -35,6 +37,7 @@ public class DatabaseConfig {
      * @return active java.sql.Connection
      * @throws SQLException if a connection cannot be established
      */
+    // [Hinglish] Ye method DBConnection factory ko call karke configured credentials ke saath ek naya active JDBC Connection return karta hai.
     public static Connection getConnection() throws SQLException {
         return DBConnection.getConnection();
     }
@@ -45,6 +48,7 @@ public class DatabaseConfig {
      *
      * @return true if connection succeeded, false otherwise.
      */
+    // [Hinglish] Ye method DBConnection.verifyConnection() ke zariye live PostgreSQL database connectivity test karta hai aur result (true/false) return karta hai.
     public static boolean testConnection() {
         try {
             return DBConnection.verifyConnection();
@@ -57,6 +61,7 @@ public class DatabaseConfig {
     /**
      * Executes the initial schema.sql if the database tables need to be created.
      */
+    // [Hinglish] Ye method classpath se schema.sql file read karta hai, '--' comment lines skip karke SQL statements ko ';' par split karta hai aur database mein execute karta hai.
     public static void initializeDatabase() throws SQLException {
         InputStream is = DatabaseConfig.class.getClassLoader().getResourceAsStream("schema.sql");
         if (is == null) {

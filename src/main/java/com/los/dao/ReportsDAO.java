@@ -21,11 +21,13 @@ import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 
+// [Hinglish] Ye DAO class LOS system ki saari 6 parameterized reports (application register, pipeline summaries, disbursement summaries, overdue reviews, non-disbursed customers aur repeat applicants) ke liye JDBC queries execute karti hai.
 /**
  * Raw JDBC DAO for executing all 6 Parameterized Reports.
  */
 public class ReportsDAO {
 
+    // [Hinglish] Ye method optional `product` aur `status` filters ke basis par loan applications ko customer details ke saath join karke fetch karta hai aur `List<ApplicationRegisterItem>` return karta hai.
     public List<ApplicationRegisterItem> getApplicationRegister(Connection conn, ProductType product, ApplicationStatus status) throws SQLException {
         String sql = """
             SELECT 
@@ -80,6 +82,7 @@ public class ReportsDAO {
         return list;
     }
 
+    // [Hinglish] Ye method `loan_application` table ko `product` aur `status` ke hisaab se group karke har group ka total application count aur total requested amount nikalta hai aur `List<PipelineSummaryItem>` return karta hai.
     public List<PipelineSummaryItem> getProductPipelineSummary(Connection conn) throws SQLException {
         String sql = """
             SELECT 
@@ -106,6 +109,7 @@ public class ReportsDAO {
         return list;
     }
 
+    // [Hinglish] Ye method loan applications ko `branch_code`, `branch_name` aur `product` ke basis par group karke branch-wise pipeline count aur total requested amount nikalta hai aur `List<PipelineSummaryItem>` return karta hai.
     public List<PipelineSummaryItem> getBranchPipelineSummary(Connection conn) throws SQLException {
         String sql = """
             SELECT 
@@ -134,6 +138,7 @@ public class ReportsDAO {
         return list;
     }
 
+    // [Hinglish] Ye method `start` aur `end` date range ke beech ki disbursements ko daily date ke hisaab se group karke summary nikalta hai aur `List<DisbursementSummaryItem>` return karta hai.
     public List<DisbursementSummaryItem> getDisbursementSummaryDaily(Connection conn, OffsetDateTime start, OffsetDateTime end) throws SQLException {
         String sql = """
             SELECT 
@@ -148,6 +153,7 @@ public class ReportsDAO {
         return executeDisbursementSummary(conn, sql, start, end, "disbursement_date");
     }
 
+    // [Hinglish] Ye method `start` aur `end` date range ke beech ki disbursements ko `YYYY-MM` month ke hisaab se group karke summary nikalta hai aur `List<DisbursementSummaryItem>` return karta hai.
     public List<DisbursementSummaryItem> getDisbursementSummaryMonthly(Connection conn, OffsetDateTime start, OffsetDateTime end) throws SQLException {
         String sql = """
             SELECT 
@@ -162,6 +168,7 @@ public class ReportsDAO {
         return executeDisbursementSummary(conn, sql, start, end, "disbursement_month");
     }
 
+    // [Hinglish] Ye method `start` aur `end` date range ke beech ki disbursements ko `YYYY-"Q"Q` quarter ke hisaab se group karke summary nikalta hai aur `List<DisbursementSummaryItem>` return karta hai.
     public List<DisbursementSummaryItem> getDisbursementSummaryQuarterly(Connection conn, OffsetDateTime start, OffsetDateTime end) throws SQLException {
         String sql = """
             SELECT 
@@ -176,6 +183,7 @@ public class ReportsDAO {
         return executeDisbursementSummary(conn, sql, start, end, "disbursement_quarter");
     }
 
+    // [Hinglish] Ye method `start` aur `end` range ke beech disbursements ko `loan_application` se join karke branch aur product ke hisaab se group karta hai aur `List<DisbursementSummaryItem>` return karta hai.
     public List<DisbursementSummaryItem> getDisbursementSummaryBranch(Connection conn, OffsetDateTime start, OffsetDateTime end) throws SQLException {
         String sql = """
             SELECT 
@@ -210,6 +218,7 @@ public class ReportsDAO {
         return list;
     }
 
+    // [Hinglish] Ye helper method daily, monthly aur quarterly disbursement summary SQL queries ko `start`/`end` UTC timestamps bind karke execute karta hai aur `colName` ke basis par `List<DisbursementSummaryItem>` banakar return karta hai.
     private List<DisbursementSummaryItem> executeDisbursementSummary(Connection conn, String sql, OffsetDateTime start, OffsetDateTime end, String colName) throws SQLException {
         List<DisbursementSummaryItem> list = new ArrayList<>();
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -228,6 +237,7 @@ public class ReportsDAO {
         return list;
     }
 
+    // [Hinglish] Ye method `UNDER_REVIEW` status wali un loan applications ko fetch karta hai jo `businessDate` tak `thresholdDays` se zyada dino se pending hain, aur `List<OverdueReviewItem>` return karta hai.
     public List<OverdueReviewItem> getOverdueReviews(Connection conn, LocalDate businessDate, int thresholdDays) throws SQLException {
         String sql = """
             SELECT 
@@ -275,6 +285,7 @@ public class ReportsDAO {
         return list;
     }
 
+    // [Hinglish] Ye method aise customers ko nikalta hai jinhone loan apply kiya hai par unka ek bhi disbursement nahi hua (`COUNT(d.disbursement_id) = 0`), aur `List<CustomerWithoutDisbursementItem>` return karta hai.
     public List<CustomerWithoutDisbursementItem> getCustomersWithoutDisbursement(Connection conn) throws SQLException {
         String sql = """
             SELECT 
@@ -309,6 +320,7 @@ public class ReportsDAO {
         return list;
     }
 
+    // [Hinglish] Ye method un customers ki list nikalta hai jinhone 1 se zyada loan applications submit ki hain (`COUNT(la.application_id) > 1`), unke count aur total requested amount ke saath `List<RepeatApplicantItem>` return karta hai.
     public List<RepeatApplicantItem> getRepeatApplicants(Connection conn) throws SQLException {
         String sql = """
             SELECT 

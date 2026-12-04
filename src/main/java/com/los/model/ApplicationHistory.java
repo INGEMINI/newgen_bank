@@ -5,6 +5,7 @@ import java.time.OffsetDateTime;
 /**
  * Immutable audit trail record for all loan lifecycle events.
  */
+// [Hinglish] Ye model class loan application lifecycle ke har event ka audit trail record (old/new status, action, user aur remarks) store karti hai.
 public class ApplicationHistory {
 
     private Long historyId;
@@ -16,9 +17,11 @@ public class ApplicationHistory {
     private OffsetDateTime performedAt;
     private String remarks;
 
+    // [Hinglish] Ye default constructor ek khali ApplicationHistory record create karta hai.
     public ApplicationHistory() {
     }
 
+    // [Hinglish] Ye constructor naya audit record banata hai aur applicationId, action, oldStatus, newStatus, performedBy, remarks ke saath performedAt ko current time par set karta hai.
     public ApplicationHistory(Long applicationId, String action, ApplicationStatus oldStatus, ApplicationStatus newStatus, String performedBy, String remarks) {
         this.applicationId = applicationId;
         this.action = action;
@@ -29,6 +32,7 @@ public class ApplicationHistory {
         this.performedAt = OffsetDateTime.now();
     }
 
+    // [Hinglish] Ye constructor database se fetch kiye gaye existing history record ke sabhi fields (historyId aur performedAt samet) initialize karta hai.
     public ApplicationHistory(Long historyId, Long applicationId, String action, ApplicationStatus oldStatus, ApplicationStatus newStatus, String performedBy, OffsetDateTime performedAt, String remarks) {
         this.historyId = historyId;
         this.applicationId = applicationId;
@@ -40,6 +44,7 @@ public class ApplicationHistory {
         this.remarks = remarks;
     }
 
+    // [Hinglish] Niche diye gaye getters aur setters ApplicationHistory record ke sabhi fields ko read aur update karne ke liye hain.
     public Long getHistoryId() {
         return historyId;
     }
@@ -104,6 +109,7 @@ public class ApplicationHistory {
         this.remarks = remarks;
     }
 
+    // [Hinglish] Ye method ApplicationHistory record ke sabhi fields ka readable string format return karta hai.
     @Override
     public String toString() {
         return "ApplicationHistory{" +

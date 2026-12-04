@@ -6,6 +6,7 @@ import java.time.OffsetDateTime;
 /**
  * DTO for Report 4 & Background Monitoring: Overdue Reviews.
  */
+// [Hinglish] Ye DTO class Report 4 aur background monitoring ke liye un loan applications ki details store karti hai jinka review overdue ho chuka hai.
 public class OverdueReviewItem {
 
     private Long applicationId;
@@ -18,9 +19,11 @@ public class OverdueReviewItem {
     private OffsetDateTime submittedAt;
     private long daysWaiting;
 
+    // [Hinglish] Ye default no-arg constructor ek khali OverdueReviewItem object create karta hai.
     public OverdueReviewItem() {
     }
 
+    // [Hinglish] Neeche overdue application aur customer details (ID, number, customer info, product, amount, submittedAt, daysWaiting) ke getters aur setters hain.
     public Long getApplicationId() { return applicationId; }
     public void setApplicationId(Long applicationId) { this.applicationId = applicationId; }
 

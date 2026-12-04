@@ -39,6 +39,7 @@ import java.util.Scanner;
  * Enterprise Production Console Entrypoint for Mini Loan Origination System (LOS).
  * Provides a comprehensive, menu-driven CLI interface with automated background scheduling.
  */
+// [Hinglish] Ye main console entrypoint class Mini LOS ke liye menu-driven CLI interface chalati hai, jisme customer onboarding, loan workflow, reports, background jobs aur RBAC role switching shamil hain.
 public class ConsoleMain {
 
     private final CustomerService customerService;
@@ -53,6 +54,7 @@ public class ConsoleMain {
     private final Scanner scanner;
     private UserContext currentUser;
 
+    // [Hinglish] Ye constructor sabhi services, utilities, scheduler, config, input scanner aur default ADMIN user context ko initialize karta hai.
     public ConsoleMain() {
         this.customerService = new CustomerService();
         this.applicationService = new LoanApplicationService();
@@ -66,11 +68,13 @@ public class ConsoleMain {
         this.currentUser = new UserContext("admin_super", com.los.model.UserRole.ADMIN);
     }
 
+    // [Hinglish] Ye application ka entry point main method hai jo ConsoleMain instance banakar start() ko invoke karta hai.
     public static void main(String[] args) {
         ConsoleMain console = new ConsoleMain();
         console.start();
     }
 
+    // [Hinglish] Ye method banner print karta hai, PostgreSQL connection aur schema initialize karta hai, background scheduler start karta hai aur main interactive menu loop chalata hai.
     public void start() {
         printBanner();
 
@@ -116,6 +120,7 @@ public class ConsoleMain {
         }
     }
 
+    // [Hinglish] Ye helper method console startup par application ka banner, configured business date aur active security context print karta hai.
     private void printBanner() {
         System.out.println("================================================================================");
         System.out.println("   MINI LOAN ORIGINATION SYSTEM (LOS) - ENTERPRISE CORE v1.0                    ");
@@ -125,6 +130,7 @@ public class ConsoleMain {
         System.out.println("================================================================================");
     }
 
+    // [Hinglish] Ye helper method current user/role ke saath main menu ke 7 options console par display karta hai.
     private void printMainMenu() {
         System.out.println("\n----------------------------- MAIN MENU -----------------------------");
         System.out.println("  Active User: " + currentUser.getUsername() + " | Role: " + currentUser.getRole());
@@ -141,6 +147,7 @@ public class ConsoleMain {
     // -------------------------------------------------------------------------
     // 1. CUSTOMER MANAGEMENT
     // -------------------------------------------------------------------------
+    // [Hinglish] Ye method Customer Management submenu dikhata hai aur user choice ke hisaab se registration ya lookup operations call karta hai.
     private void handleCustomerMenu() {
         System.out.println("\n--- CUSTOMER MANAGEMENT ---");
         System.out.println("  1. Register New Customer (CUST-XXXXXX)");
@@ -160,6 +167,7 @@ public class ConsoleMain {
         }
     }
 
+    // [Hinglish] Ye method CUSTOMER_CREATE permission check karta hai, user se customer details (name, mobile, DOB, address, KYC) input leta hai aur naya customer register karta hai.
     private void registerCustomer() {
         if (!currentUser.hasPermission(com.los.model.Permission.CUSTOMER_CREATE)) {
             System.err.println("[SECURITY] Access Denied: Current role [" + currentUser.getRole() + "] does not have permission to register customers.");
@@ -198,6 +206,7 @@ public class ConsoleMain {
         }
     }
 
+    // [Hinglish] Ye method user se Customer ID poochta hai aur customerService ke zariye customer search karke uski details print karta hai.
     private void searchCustomerById() {
         String id = prompt("Enter Customer ID (e.g. CUST-XXXXXX): ");
         try {
@@ -208,6 +217,7 @@ public class ConsoleMain {
         }
     }
 
+    // [Hinglish] Ye method user se 10-digit mobile number input lekar customer lookup karta hai aur details display karta hai.
     private void searchCustomerByMobile() {
         String mobile = prompt("Enter 10-digit Mobile Number: ");
         try {
@@ -218,6 +228,7 @@ public class ConsoleMain {
         }
     }
 
+    // [Hinglish] Ye method sabhi registered customers ko fetch karke ek formatted table ke roop mein console par print karta hai.
     private void listAllCustomers() {
         try {
             List<Customer> list = customerService.getAllCustomers();
@@ -233,6 +244,7 @@ public class ConsoleMain {
         }
     }
 
+    // [Hinglish] Ye helper method diye gaye Customer object ki saari fields (ID, Name, Mobile, DOB, Address, KYC) console par print karta hai.
     private void printCustomerDetails(Customer c) {
         System.out.println("\nCustomer Details:");
         System.out.println("  ID:      " + c.getCustomerId());
@@ -246,6 +258,7 @@ public class ConsoleMain {
     // -------------------------------------------------------------------------
     // 2. LOAN ORIGINATION WORKFLOW
     // -------------------------------------------------------------------------
+    // [Hinglish] Ye method Loan Origination Lifecycle submenu dikhata hai (Draft create/edit, submit, review, disburse, details aur list).
     private void handleLoanApplicationMenu() {
         System.out.println("\n--- LOAN ORIGINATION LIFECYCLE ---");
         System.out.println("  1. Create Loan Application Draft (DRAFT)");
@@ -271,6 +284,7 @@ public class ConsoleMain {
         }
     }
 
+    // [Hinglish] Ye method APPLICATION_DRAFT_CREATE permission verify karta hai, customer/product/amount/tenure/income/branch details input leta hai aur naya DRAFT loan application banata hai.
     private void createDraftApplication() {
         if (!currentUser.hasPermission(com.los.model.Permission.APPLICATION_DRAFT_CREATE)) {
             System.err.println("[SECURITY] Access Denied: Role [" + currentUser.getRole() + "] cannot create application drafts.");
@@ -314,6 +328,7 @@ public class ConsoleMain {
         }
     }
 
+    // [Hinglish] Ye method DRAFT status wale application ko fetch karta hai, user se updated financial fields leta hai aur recalculated EMI/FOIR ke saath draft update karta hai.
     private void editDraftApplication() {
         System.out.println("\n[Edit Application Draft]");
         String idStr = prompt("Enter Application ID to edit: ");
@@ -352,6 +367,7 @@ public class ConsoleMain {
         }
     }
 
+    // [Hinglish] Ye method Application ID lekar use underwriting ke liye submit karta hai aur eligibility evaluation result (status aur policy reasons) print karta hai.
     private void submitApplicationForUnderwriting() {
         System.out.println("\n[Submit Application for Underwriting]");
         String idStr = prompt("Enter Application ID to submit: ");
@@ -369,6 +385,7 @@ public class ConsoleMain {
         }
     }
 
+    // [Hinglish] Ye method APPLICATION_REVIEW permission check karta hai, UNDER_REVIEW application par Credit Officer ka APPROVE/REJECT decision aur remarks record karta hai.
     private void reviewApplication() {
         if (!currentUser.hasPermission(com.los.model.Permission.APPLICATION_REVIEW)) {
             System.err.println("[SECURITY] Access Denied: Role [" + currentUser.getRole() + "] cannot review or approve/reject applications.");
@@ -403,6 +420,7 @@ public class ConsoleMain {
         }
     }
 
+    // [Hinglish] Ye method APPLICATION_DISBURSE permission verify karke approved loan ka disbursement execute karta hai aur disbursement details print karta hai.
     private void disburseApplication() {
         if (!currentUser.hasPermission(com.los.model.Permission.APPLICATION_DISBURSE)) {
             System.err.println("[SECURITY] Access Denied: Role [" + currentUser.getRole() + "] cannot execute disbursements.");
@@ -426,6 +444,7 @@ public class ConsoleMain {
         }
     }
 
+    // [Hinglish] Ye method Application ID se loan application ki poori summary aur uska complete chronological audit trail (ApplicationHistory) display karta hai.
     private void viewApplicationDetails() {
         String idStr = prompt("Enter Application ID: ");
         try {
@@ -466,6 +485,7 @@ public class ConsoleMain {
         }
     }
 
+    // [Hinglish] Ye method pipeline mein maujood sabhi loan applications ko fetch karke tabular format mein console par list karta hai.
     private void listApplications() {
         try {
             List<LoanApplication> list = applicationService.getAllApplications();

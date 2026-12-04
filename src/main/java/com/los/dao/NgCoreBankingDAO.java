@@ -13,11 +13,13 @@ import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.Optional;
 
+// [Hinglish] Ye DAO class `ng_core_banking` table ke saath JDBC ke through database operations (insert aur fetch) handle karti hai.
 /**
  * Raw JDBC DAO for Next-Gen Core Banking table.
  */
 public class NgCoreBankingDAO {
 
+    // [Hinglish] Ye method `NgCoreBanking` object ka data `ng_core_banking` table mein insert karta hai (`conn` aur `ncb` lekar), generated `core_id` object mein set karta hai aur wahi `Long` ID return karta hai.
     public Long insert(Connection conn, NgCoreBanking ncb) throws SQLException {
         String sql = """
             INSERT INTO ng_core_banking (
@@ -50,6 +52,7 @@ public class NgCoreBankingDAO {
         throw new SQLException("Failed to retrieve generated core_id.");
     }
 
+    // [Hinglish] Ye method `applicationId` ke basis par `ng_core_banking` table se record search karta hai, saare columns ko `NgCoreBanking` object mein map karta hai aur `Optional<NgCoreBanking>` return karta hai.
     public Optional<NgCoreBanking> findByApplicationId(Connection conn, Long applicationId) throws SQLException {
         String sql = "SELECT * FROM ng_core_banking WHERE application_id = ?";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {

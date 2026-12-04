@@ -23,8 +23,10 @@ import java.util.Optional;
 /**
  * Raw JDBC DAO for LoanApplication management.
  */
+// [Hinglish] Ye DAO class loan applications ke poore lifecycle (create, draft update, submission, review, status updates, filters aur reports) ko 'loan_application' table mein manage karta hai.
 public class LoanApplicationDAO {
 
+    // [Hinglish] Ye method nayi LoanApplication ko saari financial aur eligibility details ke saath 'loan_application' table mein insert karta hai, object mein generated applicationId set karta hai aur wahi ID (Long) return karta hai.
     public Long insert(Connection conn, LoanApplication app) throws SQLException {
         String sql = """
             INSERT INTO loan_application (
@@ -73,6 +75,7 @@ public class LoanApplicationDAO {
         throw new SQLException("Failed to retrieve generated application_id.");
     }
 
+    // [Hinglish] Ye method sirf 'DRAFT' status wali loan application ki product, branch, amount, tenure, income aur EMI/FOIR details update karta hai; agar row update na ho toh SQLException throw karta hai (return type void).
     public void updateDraft(Connection conn, LoanApplication app) throws SQLException {
         String sql = """
             UPDATE loan_application SET
@@ -108,6 +111,7 @@ public class LoanApplicationDAO {
         }
     }
 
+    // [Hinglish] Ye method application submit hone ke baad uska status, eligibility flag, reasons, submitted_at, decided_at aur decision_reason update karta hai; row na milne par SQLException throw karta hai (return type void).
     public void updateSubmissionStatus(Connection conn, Long applicationId, ApplicationStatus status, boolean eligible, String reasons, OffsetDateTime submittedAt, OffsetDateTime decidedAt, String decisionReason) throws SQLException {
         String sql = """
             UPDATE loan_application SET
@@ -135,6 +139,7 @@ public class LoanApplicationDAO {
         }
     }
 
+    // [Hinglish] Ye method reviewer ke decision ke hisaab se application ka status, reviewer_code, decision_reason aur decided_at update karta hai; row na milne par SQLException throw karta hai (return type void).
     public void updateReviewStatus(Connection conn, Long applicationId, ApplicationStatus status, String reviewerCode, String decisionReason, OffsetDateTime decidedAt) throws SQLException {
         String sql = """
             UPDATE loan_application SET
@@ -158,6 +163,7 @@ public class LoanApplicationDAO {
         }
     }
 
+    // [Hinglish] Ye method di gayi applicationId ka sirf status column update karta hai; agar record nahi mila toh SQLException throw karta hai (return type void).
     public void updateStatusOnly(Connection conn, Long applicationId, ApplicationStatus status) throws SQLException {
         String sql = "UPDATE loan_application SET status = ? WHERE application_id = ?";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -170,6 +176,7 @@ public class LoanApplicationDAO {
         }
     }
 
+    // [Hinglish] Ye method applicationId ke zariye 'loan_application' table se application record fetch karta hai aur Optional<LoanApplication> return karta hai.
     public Optional<LoanApplication> findById(Connection conn, Long applicationId) throws SQLException {
         String sql = "SELECT * FROM loan_application WHERE application_id = ?";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -183,6 +190,7 @@ public class LoanApplicationDAO {
         return Optional.empty();
     }
 
+    // [Hinglish] Ye method unique applicationNumber ke base par loan application search karta hai aur Optional<LoanApplication> return karta hai.
     public Optional<LoanApplication> findByApplicationNumber(Connection conn, String appNumber) throws SQLException {
         String sql = "SELECT * FROM loan_application WHERE application_number = ?";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -196,6 +204,7 @@ public class LoanApplicationDAO {
         return Optional.empty();
     }
 
+    // [Hinglish] Ye method check karta hai ki customer ki ussi product ke liye koi active application ('DRAFT', 'UNDER_REVIEW', ya 'CREDIT_APPROVAL') pehle se chal rahi hai ya nahi, aur boolean return karta hai.
     public boolean hasActiveApplication(Connection conn, String customerId, ProductType product) throws SQLException {
         String sql = """
             SELECT 1 FROM loan_application
@@ -210,6 +219,7 @@ public class LoanApplicationDAO {
         }
     }
 
+    // [Hinglish] Ye method check karta hai ki diya gaya applicationNumber database mein pehle se maujood hai ya nahi, aur boolean return karta hai.
     public boolean existsByApplicationNumber(Connection conn, String appNumber) throws SQLException {
         String sql = "SELECT 1 FROM loan_application WHERE application_number = ?";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -220,6 +230,7 @@ public class LoanApplicationDAO {
         }
     }
 
+    // [Hinglish] Ye method kisi customerId ki saari loan applications ko created_at descending order mein fetch karke List<LoanApplication> return karta hai.
     public List<LoanApplication> findByCustomerId(Connection conn, String customerId) throws SQLException {
         String sql = "SELECT * FROM loan_application WHERE customer_id = ? ORDER BY created_at DESC";
         List<LoanApplication> list = new ArrayList<>();
@@ -234,6 +245,7 @@ public class LoanApplicationDAO {
         return list;
     }
 
+    // [Hinglish] Ye method 'loan_application' table se saari applications ko created_at descending order mein fetch karke List<LoanApplication> return karta hai.
     public List<LoanApplication> findAll(Connection conn) throws SQLException {
         String sql = "SELECT * FROM loan_application ORDER BY created_at DESC";
         List<LoanApplication> list = new ArrayList<>();
@@ -246,6 +258,7 @@ public class LoanApplicationDAO {
         return list;
     }
 
+    // [Hinglish] Ye method optional product aur status parameters ke hisaab se dynamic WHERE query banakar matching applications ko created_at descending order mein List<LoanApplication> ke roop mein return karta hai.
     public List<LoanApplication> filterApplications(Connection conn, ProductType product, ApplicationStatus status) throws SQLException {
         StringBuilder sql = new StringBuilder("SELECT * FROM loan_application WHERE 1=1 ");
         List<Object> params = new ArrayList<>();
@@ -274,6 +287,7 @@ public class LoanApplicationDAO {
         return list;
     }
 
+    // [Hinglish] Ye method businessDate aur thresholdDays ke base par aisi 'UNDER_REVIEW' applications dhoondhta hai jo threshold se zyada dino se pending hain, customer details join karke days_waiting descending order mein List<OverdueReviewItem> return karta hai.
     public List<OverdueReviewItem> findOverdueReviews(Connection conn, LocalDate businessDate, int thresholdDays) throws SQLException {
         String sql = """
             SELECT 
@@ -321,6 +335,7 @@ public class LoanApplicationDAO {
         return list;
     }
 
+    // [Hinglish] Ye method aisi 'DISBURSED' applications nikaalta hai jinki entry abhi tak 'ng_core_banking' table mein sync nahi hui hai (LEFT JOIN check se) aur List<LoanApplication> return karta hai.
     public List<LoanApplication> findDisbursedPendingCoreBanking(Connection conn) throws SQLException {
         String sql = """
             SELECT la.* FROM loan_application la
@@ -338,6 +353,7 @@ public class LoanApplicationDAO {
         return list;
     }
 
+    // [Hinglish] Ye helper method OffsetDateTime ko UTC Timestamp mein convert karke PreparedStatement mein set karta hai, aur agar value null ho toh SQL TIMESTAMP NULL set karta hai (return type void).
     private void setNullableTimestamp(PreparedStatement ps, int paramIndex, OffsetDateTime odt) throws SQLException {
         if (odt != null) {
             ps.setTimestamp(paramIndex, Timestamp.valueOf(odt.atZoneSameInstant(ZoneOffset.UTC).toLocalDateTime()));
@@ -346,6 +362,7 @@ public class LoanApplicationDAO {
         }
     }
 
+    // [Hinglish] Ye helper method ResultSet ki row ke saare columns aur timestamps (UTC OffsetDateTime mein) ko LoanApplication object mein map karke return karta hai.
     private LoanApplication mapResultSet(ResultSet rs) throws SQLException {
         LoanApplication app = new LoanApplication();
         app.setApplicationId(rs.getLong("application_id"));

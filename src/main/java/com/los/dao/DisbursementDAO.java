@@ -15,8 +15,10 @@ import java.util.Optional;
 /**
  * Raw JDBC DAO for Disbursement operations.
  */
+// [Hinglish] Ye DAO class approved loans ke disbursement (paisa release) records ko 'disbursement' table mein save aur fetch karne ke liye hai.
 public class DisbursementDAO {
 
+    // [Hinglish] Ye method loan disbursement ki entry (applicationId, reference, amount, UTC disbursed_at) ko 'disbursement' table mein insert karta hai, generated disbursementId set karta hai aur wahi ID (Long) return karta hai.
     public Long insert(Connection conn, Disbursement disbursement) throws SQLException {
         String sql = """
             INSERT INTO disbursement (application_id, reference, amount, disbursed_at)
@@ -41,6 +43,7 @@ public class DisbursementDAO {
         throw new SQLException("Failed to retrieve generated disbursement_id.");
     }
 
+    // [Hinglish] Ye method applicationId ke base par 'disbursement' table se disbursement record fetch karta hai aur Optional<Disbursement> return karta hai.
     public Optional<Disbursement> findByApplicationId(Connection conn, Long applicationId) throws SQLException {
         String sql = "SELECT * FROM disbursement WHERE application_id = ?";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -54,6 +57,7 @@ public class DisbursementDAO {
         return Optional.empty();
     }
 
+    // [Hinglish] Ye method check karta hai ki diya gaya disbursement reference number pehle se database mein exist karta hai ya nahi (duplicate rokne ke liye), aur boolean return karta hai.
     public boolean existsByReference(Connection conn, String reference) throws SQLException {
         String sql = "SELECT 1 FROM disbursement WHERE reference = ?";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -64,6 +68,7 @@ public class DisbursementDAO {
         }
     }
 
+    // [Hinglish] Ye helper method ResultSet row ko Disbursement object mein map karta hai aur disbursed_at ko UTC OffsetDateTime mein convert karke Disbursement return karta hai.
     private Disbursement mapResultSet(ResultSet rs) throws SQLException {
         Disbursement d = new Disbursement();
         d.setDisbursementId(rs.getLong("disbursement_id"));

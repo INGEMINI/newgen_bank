@@ -5,6 +5,7 @@ import java.time.OffsetDateTime;
 /**
  * Enterprise Application User model with assigned UserRole.
  */
+// [Hinglish] Ye model class system ke application user ki details (username, fullName, role, email, branchCode) store karne ke liye use hoti hai.
 public class AppUser {
 
     private Long userId;
@@ -15,9 +16,11 @@ public class AppUser {
     private String branchCode;
     private OffsetDateTime createdAt;
 
+    // [Hinglish] Ye default constructor ek khali AppUser object create karta hai.
     public AppUser() {
     }
 
+    // [Hinglish] Ye constructor username, fullName, role, email aur branchCode set karke AppUser banata hai aur createdAt ko current time par set karta hai.
     public AppUser(String username, String fullName, UserRole role, String email, String branchCode) {
         this.username = username;
         this.fullName = fullName;
@@ -27,6 +30,7 @@ public class AppUser {
         this.createdAt = OffsetDateTime.now();
     }
 
+    // [Hinglish] Niche diye gaye getters aur setters AppUser ki properties (userId, username, fullName, role, email, branchCode, createdAt) ko read aur update karne ke liye hain.
     public Long getUserId() {
         return userId;
     }
@@ -83,6 +87,7 @@ public class AppUser {
         this.createdAt = createdAt;
     }
 
+    // [Hinglish] Ye method AppUser object ki main details (userId, username, fullName, role, email) ka readable string representation return karta hai.
     @Override
     public String toString() {
         return "AppUser{" +

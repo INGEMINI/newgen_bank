@@ -18,6 +18,7 @@ import java.util.regex.Pattern;
  *
  * Never falls back to RAM or in-memory storage: surfaces exact SQLExceptions.
  */
+// [Hinglish] Ye factory class Supabase PostgreSQL ke liye raw JDBC connections banati hai, env vars aur config.properties se credentials resolve karti hai aur bina silent fallback ke exact SQLExceptions surface karti hai.
 public class DBConnection {
 
     private static final Pattern JDBC_HOST_PATTERN = Pattern.compile("jdbc:postgresql://([^:/]+)(?::(\\d+))?/(.+)");
@@ -32,10 +33,12 @@ public class DBConnection {
         }
     }
 
+    // [Hinglish] Ye private constructor is factory class ka direct instantiation rokta hai.
     private DBConnection() {
         // Factory class
     }
 
+    // [Hinglish] Ye synchronized method ensure karta hai ki local config.properties file working directory ya classpath se sirf ek baar load ho.
     private static synchronized void ensurePropertiesLoaded() {
         if (propertiesLoaded) {
             return;
@@ -63,6 +66,7 @@ public class DBConnection {
      * Resolves the database URL strictly checking DB_URL / DATABASE_URL / POSTGRES_URL env vars first,
      * falling back to config.properties 'db.url' only for local runs.
      */
+    // [Hinglish] Ye method DB_URL/DATABASE_URL/POSTGRES_URL env vars ya config.properties se JDBC URL resolve karta hai aur zaroorat par 'jdbc:' prefix add karke URL return karta hai.
     public static String getDbUrl() {
         String env = System.getenv("DB_URL");
         if (env == null || env.trim().isEmpty()) {
@@ -90,6 +94,7 @@ public class DBConnection {
      * Resolves the database user strictly checking DB_USER / POSTGRES_USER env vars first,
      * auto-qualifying for Supabase session pooler, and falling back to config.properties 'db.user'.
      */
+    // [Hinglish] Ye method DB_USER/POSTGRES_USER env vars ya properties se username nikalta hai aur Supabase pooler host ke liye 'postgres.<projectRef>' format mein auto-fix karke return karta hai.
     public static String getDbUser() {
         String env = System.getenv("DB_USER");
         if (env == null || env.trim().isEmpty()) {
@@ -119,6 +124,7 @@ public class DBConnection {
      * Resolves the database password strictly checking DB_PASSWORD / POSTGRES_PASSWORD env vars first,
      * falling back to config.properties 'db.password' only for local runs.
      */
+    // [Hinglish] Ye method DB_PASSWORD/POSTGRES_PASSWORD env vars ya config.properties se database password read karke return karta hai.
     public static String getDbPassword() {
         String env = System.getenv("DB_PASSWORD");
         if (env == null || env.trim().isEmpty()) {
@@ -142,6 +148,7 @@ public class DBConnection {
      * @return active java.sql.Connection
      * @throws SQLException exact PostgreSQL connection exception
      */
+    // [Hinglish] Ye method resolved URL, user aur password use karke 5s login timeout ke saath PostgreSQL ka active JDBC Connection return karta hai.
     public static Connection getConnection() throws SQLException {
         String url = getDbUrl();
         String user = getDbUser();
@@ -157,6 +164,7 @@ public class DBConnection {
      * @return true if valid connection established within timeout.
      * @throws SQLException exact exception if connection fails.
      */
+    // [Hinglish] Ye method database connection open karke 5 second timeout ke andar uski validity verify karta hai aur boolean return karta hai.
     public static boolean verifyConnection() throws SQLException {
         try (Connection conn = getConnection()) {
             return conn != null && conn.isValid(5);
@@ -166,6 +174,7 @@ public class DBConnection {
     /**
      * Safely parses and extracts the hostname from the configured JDBC URL.
      */
+    // [Hinglish] Ye method regex ke zariye configured JDBC URL se database host ka naam extract karta hai ya na milne par 'unknown-host' return karta hai.
     public static String getDatabaseHost() {
         String url = getDbUrl();
         Matcher matcher = JDBC_HOST_PATTERN.matcher(url);
@@ -178,6 +187,7 @@ public class DBConnection {
     /**
      * Masks any sensitive password in the JDBC connection URL for logging or health checks.
      */
+    // [Hinglish] Ye method logs ya health checks ke liye JDBC URL mein maujood password value ko '******' se mask karke safe URL string return karta hai.
     public static String getMaskedUrl() {
         String url = getDbUrl();
         return url.replaceAll("(?i)(password=)[^&;]+", "$1******");
@@ -186,6 +196,7 @@ public class DBConnection {
     /**
      * Returns masked password string (e.g. "******") if present.
      */
+    // [Hinglish] Ye method check karta hai ki DB password configured hai ya nahi aur security ke liye '******' ya empty string return karta hai.
     public static String getMaskedPassword() {
         String pwd = getDbPassword();
         return (pwd != null && !pwd.isEmpty()) ? "******" : "";
@@ -194,6 +205,7 @@ public class DBConnection {
     /**
      * Reads database product name from live JDBC metadata.
      */
+    // [Hinglish] Ye method diye gaye Connection ke DatabaseMetaData se database product ka naam read karke return karta hai.
     public static String getDatabaseProductName(Connection conn) {
         if (conn == null) return "Unknown";
         try {
@@ -207,6 +219,7 @@ public class DBConnection {
     /**
      * Reads database product version from live JDBC metadata.
      */
+    // [Hinglish] Ye method diye gaye Connection ke DatabaseMetaData se database product ka version string read karke return karta hai.
     public static String getDatabaseProductVersion(Connection conn) {
         if (conn == null) return "Unknown";
         try {

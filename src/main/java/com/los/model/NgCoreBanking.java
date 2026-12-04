@@ -7,6 +7,7 @@ import java.time.OffsetDateTime;
 /**
  * Next-Gen Core Banking Integration Record.
  */
+// [Hinglish] Ye model class Next-Gen Core Banking system ke saath sync hone wale customer aur loan disbursement records ko represent karti hai.
 public class NgCoreBanking {
 
     private Long coreId;
@@ -21,9 +22,11 @@ public class NgCoreBanking {
     private LocalDate disbursedDate;
     private OffsetDateTime syncedAt;
 
+    // [Hinglish] Ye default no-arg constructor ek khali NgCoreBanking record object create karta hai.
     public NgCoreBanking() {
     }
 
+    // [Hinglish] Neeche core banking record ki sabhi fields (coreId, applicationId, customer KYC/address/DOB, approved/disbursed amounts aur dates) ke standard getters aur setters hain.
     public Long getCoreId() {
         return coreId;
     }
@@ -112,6 +115,7 @@ public class NgCoreBanking {
         this.syncedAt = syncedAt;
     }
 
+    // [Hinglish] Ye method NgCoreBanking record ki key details ko readable String format me return karta hai.
     @Override
     public String toString() {
         return "NgCoreBanking{" +

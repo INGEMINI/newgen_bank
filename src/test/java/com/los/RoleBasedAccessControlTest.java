@@ -12,8 +12,10 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+// [Hinglish] Ye test class alag-alag user roles (LOAN_OFFICER, CREDIT_OFFICER, DISBURSEMENT_OFFICER, AUDITOR, ADMIN) ke RBAC permissions ko verify karti hai.
 public class RoleBasedAccessControlTest {
 
+    // [Hinglish] Ye test method check karta hai ki LOAN_OFFICER customer create, draft create aur submit kar sakta hai, par review, disburse ya utilities run nahi kar sakta. Koi value return nahi karta.
     @Test
     @DisplayName("Verify LOAN_OFFICER permissions")
     void testLoanOfficerPermissions() {
@@ -30,6 +32,7 @@ public class RoleBasedAccessControlTest {
         assertThrows(AccessDeniedException.class, () -> ctx.checkPermission(Permission.APPLICATION_REVIEW));
     }
 
+    // [Hinglish] Ye test method check karta hai ki CREDIT_OFFICER applications review aur read kar sakta hai, par draft create ya loan disburse nahi kar sakta. Koi value return nahi karta.
     @Test
     @DisplayName("Verify CREDIT_OFFICER permissions")
     void testCreditOfficerPermissions() {
@@ -45,6 +48,7 @@ public class RoleBasedAccessControlTest {
         assertThrows(AccessDeniedException.class, () -> ctx.checkPermission(Permission.APPLICATION_DISBURSE));
     }
 
+    // [Hinglish] Ye test method verify karta hai ki DISBURSEMENT_OFFICER loan disburse aur read kar sakta hai, par draft create ya credit review nahi kar sakta. Koi value return nahi karta.
     @Test
     @DisplayName("Verify DISBURSEMENT_OFFICER permissions")
     void testDisbursementOfficerPermissions() {
@@ -60,6 +64,7 @@ public class RoleBasedAccessControlTest {
         assertThrows(AccessDeniedException.class, () -> ctx.checkPermission(Permission.APPLICATION_REVIEW));
     }
 
+    // [Hinglish] Ye test method confirm karta hai ki AUDITOR role ke paas sirf read-only permissions (read, reports, audit logs) hain aur koi write/execute permission nahi hai. Koi value return nahi karta.
     @Test
     @DisplayName("Verify AUDITOR is strictly read-only")
     void testAuditorPermissions() {
@@ -78,6 +83,7 @@ public class RoleBasedAccessControlTest {
         assertFalse(ctx.hasPermission(Permission.UTILITIES_EXECUTE));
     }
 
+    // [Hinglish] Ye test method verify karta hai ki ADMIN role ke paas system ki sabhi permissions bina kisi restriction ke maujood hain. Koi value return nahi karta.
     @Test
     @DisplayName("Verify ADMIN has complete unrestricted permissions")
     void testAdminPermissions() {

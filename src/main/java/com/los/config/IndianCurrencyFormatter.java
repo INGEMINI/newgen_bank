@@ -7,8 +7,10 @@ import java.math.RoundingMode;
  * Utility for formatting currency values strictly adhering to the Indian Numbering System:
  * e.g., 10,00,000.00 (Crores, Lakhs, Thousands, Hundreds).
  */
+// [Hinglish] Ye utility class BigDecimal amounts ko Indian Numbering System (Lakhs, Crores jaise 10,00,000.00) ke format mein convert karti hai.
 public class IndianCurrencyFormatter {
 
+    // [Hinglish] Ye private constructor is utility class ka direct instantiation rokta hai.
     private IndianCurrencyFormatter() {
         // Utility class
     }
@@ -20,6 +22,7 @@ public class IndianCurrencyFormatter {
      * @param amount the numeric amount
      * @return formatted INR string with commas according to Indian numbering
      */
+    // [Hinglish] Ye method BigDecimal amount ko 2 decimal places tak HALF_UP round karta hai aur Indian numbering system (last 3 digits, phir 2-2 digits ke commas) mein formatted string return karta hai.
     public static String format(BigDecimal amount) {
         if (amount == null) {
             return "0.00";
@@ -67,6 +70,7 @@ public class IndianCurrencyFormatter {
      * Formats an amount with the INR currency symbol or prefix.
      * Example: "INR 10,00,000.00"
      */
+    // [Hinglish] Ye method format() se formatted amount lekar uske aage 'INR ' prefix jod kar return karta hai.
     public static String formatWithPrefix(BigDecimal amount) {
         return "INR " + format(amount);
     }

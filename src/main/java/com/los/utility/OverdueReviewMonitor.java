@@ -30,6 +30,7 @@ import java.util.List;
  * - Audits run metrics in utility_run.
  * - Generates pending_reviews_YYYYMMDD.csv with OverdueFlag (Yes/No).
  */
+// [Hinglish] Ye background utility UNDER_REVIEW applications ko scan karke threshold days se zyada wait karne wali applications ke liye idempotent REVIEW_OVERDUE alerts generate karti hai, utility_run metrics save karti hai aur CSV report banati hai.
 public class OverdueReviewMonitor implements Runnable {
 
     private final AppConfig config;
@@ -37,6 +38,7 @@ public class OverdueReviewMonitor implements Runnable {
     private final SystemAlertDAO alertDAO;
     private final UtilityRunDAO runDAO;
 
+    // [Hinglish] Ye default constructor AppConfig instance aur sabhi zaroori DAOs (application, alert, run) ko initialize karta hai.
     public OverdueReviewMonitor() {
         this.config = AppConfig.getInstance();
         this.applicationDAO = new LoanApplicationDAO();
@@ -44,6 +46,7 @@ public class OverdueReviewMonitor implements Runnable {
         this.runDAO = new UtilityRunDAO();
     }
 
+    // [Hinglish] Ye parameterized constructor config aur sabhi DAO dependencies ko inject karne ke liye use hota hai.
     public OverdueReviewMonitor(AppConfig config, LoanApplicationDAO applicationDAO, SystemAlertDAO alertDAO, UtilityRunDAO runDAO) {
         this.config = config;
         this.applicationDAO = applicationDAO;
@@ -51,6 +54,7 @@ public class OverdueReviewMonitor implements Runnable {
         this.runDAO = runDAO;
     }
 
+    // [Hinglish] Ye Runnable.run() method background thread ke chalne par executeJob() ko call karta hai.
     @Override
     public void run() {
         executeJob();
@@ -59,6 +63,7 @@ public class OverdueReviewMonitor implements Runnable {
     /**
      * Executes the monitor job and returns the UtilityRun audit record.
      */
+    // [Hinglish] Ye method UNDER_REVIEW applications aur overdue items fetch karke idempotent alerts insert karta hai, CSV report generate karta hai, aur run metrics ko utility_run table mein save karke UtilityRun object return karta hai.
     public UtilityRun executeJob() {
         OffsetDateTime startedAt = OffsetDateTime.now();
         LocalDate businessDate = config.getBusinessDate();
@@ -133,6 +138,7 @@ public class OverdueReviewMonitor implements Runnable {
     /**
      * Generates pending_reviews_YYYYMMDD.csv.
      */
+    // [Hinglish] Ye method UNDER_REVIEW applications list, businessDate aur thresholdDays ke basis par DaysWaiting aur OverdueFlag (Yes/No) calculate karke pending_reviews_YYYYMMDD.csv file disk par generate karta hai aur targetFile return karta hai.
     public File generateCsvReport(List<LoanApplication> apps, LocalDate businessDate, int thresholdDays) {
         String dateStr = businessDate.format(DateTimeFormatter.ofPattern("yyyyMMdd"));
         String filename = "pending_reviews_" + dateStr + ".csv";
@@ -188,6 +194,7 @@ public class OverdueReviewMonitor implements Runnable {
     /**
      * Generates the CSV content as an in-memory string for web download endpoints.
      */
+    // [Hinglish] Ye method DB se UNDER_REVIEW applications fetch karke web download endpoint ke liye pending reviews ka CSV content ek String ke roop mein return karta hai.
     public String generateCsvString() {
         LocalDate businessDate = config.getBusinessDate();
         int thresholdDays = config.getOverdueThresholdDays();

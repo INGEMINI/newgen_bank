@@ -6,6 +6,7 @@ import java.time.OffsetDateTime;
 /**
  * Loan Application domain model.
  */
+// [Hinglish] Ye domain model class ek Loan Application ki poori details (customer, product, branch, amount, EMI/FOIR, eligibility, status aur audit timestamps) represent karti hai.
 public class LoanApplication {
 
     private Long applicationId;
@@ -30,12 +31,14 @@ public class LoanApplication {
     private String reviewerCode;
     private String decisionReason;
 
+    // [Hinglish] Ye default constructor nayi LoanApplication ko DRAFT status, eligible=false aur zero existing obligations ke saath initialize karta hai.
     public LoanApplication() {
         this.status = ApplicationStatus.DRAFT;
         this.eligible = false;
         this.existingMonthlyObligations = BigDecimal.ZERO;
     }
 
+    // [Hinglish] Neeche LoanApplication ki sabhi fields (IDs, product/branch details, financial figures, eligibility, status, timestamps aur decision info) ke standard getters aur setters hain.
     public Long getApplicationId() {
         return applicationId;
     }
@@ -204,6 +207,7 @@ public class LoanApplication {
         this.decisionReason = decisionReason;
     }
 
+    // [Hinglish] Ye method LoanApplication ki main details ko readable String format me return karta hai.
     @Override
     public String toString() {
         return "LoanApplication{" +

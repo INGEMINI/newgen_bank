@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- [Hinglish] Ye Mini LOS (Loan Origination System) ka main frontend HTML page hai jo Dashboard, Customer Onboarding, Loan Origination, Reports aur Background Utilities ka complete UI aur JavaScript logic handle karta hai. -->
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -929,6 +930,7 @@
 <!-- ══════════════════════════════════════════════════════════════════
      SIDEBAR NAVIGATION
 ══════════════════════════════════════════════════════════════════ -->
+<!-- [Hinglish] Ye left sidebar navigation panel hai jisme app branding, sabhi views (Dashboard, Customers, Loan Origination, Reports, Background Jobs) ke buttons aur database connection status indicator dikhta hai. -->
 <nav class="sidebar">
     <div class="sidebar-brand">
         <div class="brand-mark">
@@ -1026,6 +1028,7 @@
 <!-- ══════════════════════════════════════════════════════════════════
      TOP BAR
 ══════════════════════════════════════════════════════════════════ -->
+<!-- [Hinglish] Ye top header bar hai jo active page ka breadcrumb/heading dikhata hai, user role switch karne ka dropdown deta hai aur current business date pill show karta hai. -->
 <header class="topbar">
     <div class="topbar-left">
         <div>
@@ -1070,6 +1073,7 @@
     <!-- ═══════════════════════════════════════════════════════════
          VIEW 1 — DASHBOARD
     ═══════════════════════════════════════════════════════════ -->
+    <!-- [Hinglish] Ye Dashboard view hai jisme summary KPI cards (Total Apps, Volume, Pending Review, Disbursed) aur recent loan applications ki table dikhti hai. -->
     <div id="view-dashboard" class="view active">
 
         <div class="kpi-row">
@@ -1130,6 +1134,7 @@
     <!-- ═══════════════════════════════════════════════════════════
          VIEW 2 — CUSTOMERS
     ═══════════════════════════════════════════════════════════ -->
+    <!-- [Hinglish] Ye Customers view hai jisme naye customer register karne ka form aur existing customers ko search/list karne wali directory table hai. -->
     <div id="view-customers" class="view">
 
         <div class="section-card">
@@ -1211,6 +1216,7 @@
     <!-- ═══════════════════════════════════════════════════════════
          VIEW 3 — LOAN ORIGINATION
     ═══════════════════════════════════════════════════════════ -->
+    <!-- [Hinglish] Ye Loan Origination view hai jahan user naya loan draft create kar sakta hai, live EMI/FOIR dekh sakta hai, aur application pipeline par lifecycle actions (Edit, Submit, Review, Disburse) le sakta hai. -->
     <div id="view-applications" class="view">
 
         <div class="section-card">
@@ -1325,6 +1331,7 @@
     <!-- ═══════════════════════════════════════════════════════════
          VIEW 4 — REPORTS
     ═══════════════════════════════════════════════════════════ -->
+    <!-- [Hinglish] Ye Reports view hai jisme left side par 6 SQL reports ka menu hai aur right panel mein selected report ka data aur filters render hote hain. -->
     <div id="view-reports" class="view">
 
         <div class="reports-layout">
@@ -1368,6 +1375,7 @@
     <!-- ═══════════════════════════════════════════════════════════
          VIEW 5 — BACKGROUND UTILITIES
     ═══════════════════════════════════════════════════════════ -->
+    <!-- [Hinglish] Ye Background Utilities view hai jahan admin manual background jobs (Overdue Review Monitor aur Core Banking Push) trigger kar sakta hai, overdue CSV download kar sakta hai aur sync logs dekh sakta hai. -->
     <div id="view-utilities" class="view">
 
         <div class="section-card">
@@ -1439,8 +1447,10 @@
 <!-- ══════════════════════════════════════════════════════════════════
      MODALS
 ══════════════════════════════════════════════════════════════════ -->
+<!-- [Hinglish] Ye modal dialogs section hai jisme Credit Review decision, Draft Application edit aur Loan Disbursement confirmation ke popup modals defined hain. -->
 
 <!-- Review Modal -->
+<!-- [Hinglish] Credit Officer ke approve/reject decision aur remarks lene ke liye Review Modal. -->
 <div id="reviewModal" class="modal-overlay">
     <div class="modal-box">
         <div class="modal-header">
@@ -1470,6 +1480,7 @@
 </div>
 
 <!-- Edit Draft Modal -->
+<!-- [Hinglish] Existing DRAFT loan application ke details edit karke update karne ke liye Edit Draft Modal. -->
 <div id="editDraftModal" class="modal-overlay">
     <div class="modal-box" style="width:540px;">
         <div class="modal-header">
@@ -1525,6 +1536,7 @@
 </div>
 
 <!-- Disburse Modal -->
+<!-- [Hinglish] Approved loan ko disburse karne aur optional UTR reference enter karne ke liye Disburse Modal. -->
 <div id="disburseModal" class="modal-overlay">
     <div class="modal-box">
         <div class="modal-header">
@@ -1556,12 +1568,14 @@
      JAVASCRIPT — ALL LOGIC (100% preserved from original)
 ══════════════════════════════════════════════════════════════════ -->
 <script>
+    // [Hinglish] Frontend state variables: cached customers/applications lists, active user role/username, aur currently selected report type store karte hain.
     let cachedCustomers = [];
     let cachedApplications = [];
     let currentRole = 'ADMIN';
     let currentUsername = 'admin_super';
     let currentReportType = 'register';
 
+    // [Hinglish] Ye helper function API requests ke liye JSON Content-Type aur active role/user headers (X-User-Role, X-User-Name) build karke return karta hai.
     function getAuthHeaders(extra = {}) {
         return {
             'Content-Type': 'application/json',
@@ -1571,11 +1585,13 @@
         };
     }
 
+    // [Hinglish] Ye function check karta hai ki page file:// protocol se open hua hai ya server se, aur local file mode mein localhost:3000 base URL return karta hai.
     function getApiHost() {
         if (window.location.protocol === 'file:') return 'http://localhost:3000';
         return '';
     }
 
+    // [Hinglish] Jab user top bar mein role dropdown change karta hai, ye function currentRole aur currentUsername update karke alert dikhata hai aur UI permissions refresh karta hai.
     function onRoleChanged() {
         const sel = document.getElementById('activeRoleSelect');
         currentRole = sel.value;
@@ -1586,6 +1602,7 @@
         updateRoleUI();
     }
 
+    // [Hinglish] Ye function active role ke hisaab se Create Customer, Save Application Draft aur Trigger Background Jobs buttons ko enable ya disable karta hai.
     function updateRoleUI() {
         const custBtn = document.getElementById('btnCreateCustomer');
         if (custBtn) {
@@ -1604,6 +1621,7 @@
         }
     }
 
+    // [Hinglish] Testing ke liye customer registration form mein random realistic Indian customer details, mobile number aur PAN auto-fill karta hai.
     function fillSampleCustomer() {
         const randomMobile = '98' + Math.floor(10000000 + Math.random() * 90000000);
         const randomPan = 'ABCPA' + Math.floor(1000 + Math.random() * 9000) + 'X';
@@ -1623,6 +1641,7 @@
         showAlert('Sample customer details filled. Click "Create Customer" to save.', true);
     }
 
+    // [Hinglish] Loan draft form mein sample loan parameters (PERSONAL loan, 3.5L, 36 months) fill karta hai aur live EMI recalculate karta hai.
     function fillSampleLoan() {
         if (cachedCustomers.length > 0) {
             document.getElementById('appCustomerId').value = cachedCustomers[0].customerId;
@@ -1638,6 +1657,7 @@
         showAlert('Sample loan details populated. Click "Save Application Draft" to save.', true);
     }
 
+    // [Hinglish] Page load par app initialize karta hai: role set karta hai, live EMI calculate karta hai, health check aur customers/applications fetch karta hai.
     async function init() {
         onRoleChanged();
         calculateLiveEmi();
@@ -1645,6 +1665,7 @@
         await Promise.all([loadCustomers(), loadApplications()]);
     }
 
+    // [Hinglish] Backend `/api/health` endpoint ko call karke Supabase connection status, business date aur project reference sidebar aur topbar mein update karta hai.
     async function checkHealth() {
         try {
             const res = await fetch(getApiHost() + '/api/health');
@@ -1666,6 +1687,7 @@
         }
     }
 
+    // [Hinglish] Sidebar ke click par active view, nav button highlight, page heading aur breadcrumb switch karta hai; Reports tab par default report load karta hai.
     function switchView(viewName) {
         document.querySelectorAll('.view').forEach(el => el.classList.remove('active'));
         document.querySelectorAll('.nav-btn').forEach(el => el.classList.remove('active'));
@@ -1696,6 +1718,7 @@
         }
     }
 
+    // [Hinglish] Global notification banner mein success (5 sec) ya error (9 sec) message display karta hai aur auto-hide timer set karta hai.
     function showAlert(msg, isSuccess = true) {
         const el = document.getElementById('globalAlert');
         if (!el) return;
@@ -1710,6 +1733,7 @@
         }, isSuccess ? 5000 : 9000);
     }
 
+    // [Hinglish] Form inputs (amount, tenure, product rate, income, obligations) ke basis par live monthly EMI aur FOIR percentage calculate karke preview panel update karta hai.
     function calculateLiveEmi() {
         const amount = parseFloat(document.getElementById('appAmount').value) || 0;
         const tenure = parseInt(document.getElementById('appTenure').value) || 1;
@@ -1729,6 +1753,7 @@
         document.getElementById('liveFoirText').textContent = (isNaN(foir) ? 0 : foir).toFixed(2) + '%';
     }
 
+    // [Hinglish] Numeric value ko Indian numbering comma format (e.g. 1,00,000.00) mein convert karke string return karta hai.
     function formatIndianNumber(x) {
         if (x === undefined || x === null) return '0.00';
         const parts = x.toString().split('.');
@@ -1740,6 +1765,7 @@
         return otherNumbers.replace(/\B(?=(\d{2})+(?!\d))/g, ',') + lastThree + decimalPart;
     }
 
+    // [Hinglish] Customers list ko Customer Directory HTML table mein render karta hai, ya empty hone par placeholder row dikhata hai.
     function renderCustomerTable(customers) {
         const tbody = document.getElementById('customerTableBody');
         if (!customers || customers.length === 0) {
@@ -1758,6 +1784,7 @@
         }
     }
 
+    // [Hinglish] Search box query ke basis par cachedCustomers ko ID, name ya mobile se filter karke customer table ko re-render karta hai.
     function filterCustomers() {
         const q = (document.getElementById('customerSearchInput')?.value || '').trim().toLowerCase();
         if (!q) { renderCustomerTable(cachedCustomers); return; }
@@ -1769,6 +1796,7 @@
         renderCustomerTable(filtered);
     }
 
+    // [Hinglish] Loan Application form ke customer select dropdown ko latest customers list se populate karta hai aur previous selection preserve rakhta hai.
     function populateCustomerDropdown(customers) {
         const sel = document.getElementById('appCustomerId');
         const prevVal = sel.value;
@@ -1777,6 +1805,7 @@
         if (prevVal) sel.value = prevVal;
     }
 
+    // [Hinglish] `/api/customers` se sabhi customers fetch karta hai, cache update karta hai, aur table + dropdown dono ko refresh karta hai.
     async function loadCustomers() {
         try {
             const res = await fetch(getApiHost() + '/api/customers', { headers: getAuthHeaders() });
@@ -1791,6 +1820,7 @@
         populateCustomerDropdown(cachedCustomers);
     }
 
+    // [Hinglish] Customer registration form submit handle karta hai: fields aur 10-digit mobile validate karke POST `/api/customers` par bhejta hai.
     async function handleCustomerSubmit(e) {
         e.preventDefault();
         const btn = document.getElementById('btnCreateCustomer') || document.querySelector('#customerForm button[type="submit"]');
@@ -1834,6 +1864,7 @@
         }
     }
 
+    // [Hinglish] `/api/applications` se loan applications fetch karke Dashboard KPIs, Recent Applications table aur Pipeline table update karta hai.
     async function loadApplications() {
         const dashTbody = document.getElementById('dashboardRecentTable');
         const pipeTbody = document.getElementById('applicationPipelineTable');
@@ -1858,6 +1889,7 @@
         renderPipelineTable(cachedApplications);
     }
 
+    // [Hinglish] Applications array se total count, total requested volume, UNDER_REVIEW count aur DISBURSED/EXIT count calculate karke KPI cards update karta hai.
     function updateKPIs(apps) {
         document.getElementById('kpiTotalApps').textContent = apps.length;
         let totalVal = 0, underReviewCount = 0, disbursedCount = 0;
@@ -1871,10 +1903,12 @@
         document.getElementById('kpiDisbursed').textContent = disbursedCount;
     }
 
+    // [Hinglish] Application status string ko styled HTML status pill badge markup mein convert karke return karta hai.
     function statusBadgeHtml(status) {
         return `<span class="status-pill status-${status}">${status.replace('_', ' ')}</span>`;
     }
 
+    // [Hinglish] Dashboard par latest 10 loan applications ko Recent Applications table mein render karta hai.
     function renderDashboardRecent(apps) {
         const tbody = document.getElementById('dashboardRecentTable');
         if (!apps || apps.length === 0) {
@@ -1895,6 +1929,7 @@
         `).join('');
     }
 
+    // [Hinglish] Application Pipeline table render karta hai aur currentRole + application status ke according Edit, Submit, Review, Disburse ya Details buttons dikhata hai.
     function renderPipelineTable(apps) {
         const tbody = document.getElementById('applicationPipelineTable');
         if (!apps || apps.length === 0) {

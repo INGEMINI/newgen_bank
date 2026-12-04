@@ -3,6 +3,7 @@
 // Strictly connected to Supabase PostgreSQL. NO in-memory fallbacks.
 // All business rules match Assignment_1_Lending.pdf exactly.
 // ==============================================================================
+// [Hinglish] Ye file Mini LOS (Loan Origination System) ka main Vercel serverless backend aur local dev server hai. Ye Supabase PostgreSQL se connect hoke customer onboarding, loan application lifecycle, eligibility checks, disbursement, reports aur utility cron tasks handle karti hai.
 
 import http from 'http';
 import fs from 'fs';
@@ -17,6 +18,7 @@ const __dirname = path.dirname(__filename);
 // ---------------------------------------------------------------------------
 // Config: load config.properties for local runs
 // ---------------------------------------------------------------------------
+// [Hinglish] Ye function local runs ke liye alag-alag paths se config.properties file dhundh kar read karta hai aur key-value pairs ka object return karta hai.
 function loadConfigProperties() {
   const props = {};
   const searchPaths = [
@@ -47,6 +49,7 @@ const localProps = loadConfigProperties();
 // ---------------------------------------------------------------------------
 // Product configuration (configurable per assignment requirement)
 // ---------------------------------------------------------------------------
+// [Hinglish] Yahan PERSONAL aur EDUCATION loan products ke min/max limits, interest rates aur global eligibility constants (FOIR, age, overdue days) define kiye gaye hain.
 const PRODUCT_CONFIG = {
   PERSONAL: {
     minAmount: 50000,
@@ -74,6 +77,7 @@ const OVERDUE_DAYS = 2;         // Reviews older than 2 calendar days are overdu
 // ---------------------------------------------------------------------------
 // DB Connection — env vars first, then config.properties, then defaults
 // ---------------------------------------------------------------------------
+// [Hinglish] Ye section environment variables ya config.properties se PostgreSQL/Supabase connection URL, host, port, user aur password parse karke ready karta hai.
 const rawDbUrl = process.env.DB_URL || process.env.DATABASE_URL || process.env.POSTGRES_URL
   || localProps['db.url'] || 'jdbc:postgresql://aws-0-ap-southeast-1.pooler.supabase.com:5432/postgres?sslmode=require';
 
@@ -110,6 +114,7 @@ if (dbHost.includes('pooler.supabase.com') && dbUser === 'postgres') {
   dbUser = `postgres.${SUPABASE_PROJECT_REF}`;
 }
 
+// [Hinglish] Ye helper function database error ko padhne layak friendly message me convert karta hai (jaise password authentication failure) aur error string return karta hai.
 function getFriendlyDbError(err) {
   if (!err || !err.message) return 'Unknown database error';
   if (err.message.includes('password authentication failed')) {
@@ -117,6 +122,7 @@ function getFriendlyDbError(err) {
   }
   return err.message;
 }
+// [Hinglish] Ye helper function raw DB URL me se password ko mask ('******') karke safe string return karta hai.
 function getMaskedDbUrl() {
   return rawDbUrl.replace(/(password=)[^&;]+/i, '$1******');
 }
@@ -130,6 +136,7 @@ const SUPABASE_CONFIG = {
 // Pool
 // ---------------------------------------------------------------------------
 let pool = null;
+// [Hinglish] Ye function singleton PostgreSQL connection Pool banata hai (agar pehle se na ho) aur us pool instance ko return karta hai.
 function getPool() {
   if (!pool) {
     pool = new Pool({
@@ -155,6 +162,7 @@ const ROLES = {
   AUDITOR:              ['CUSTOMER_READ','APPLICATION_READ','REPORTS_VIEW','AUDIT_LOG_VIEW'],
   ADMIN:                ['ALL']
 };
+// [Hinglish] Ye RBAC helper check karta hai ki diye gaye user role ke paas specific permission (ya 'ALL') hai ya nahi, aur boolean return karta hai.
 function hasPermission(role, perm) {
   if (!role) return false;
   const perms = ROLES[role.toUpperCase()];
@@ -165,6 +173,7 @@ function hasPermission(role, perm) {
 // ---------------------------------------------------------------------------
 // Financial helpers
 // ---------------------------------------------------------------------------
+// [Hinglish] Ye helper numeric amount ko Indian Rupee format (lakhs/crores commas aur 2 decimal places) me string bana kar return karta hai.
 function formatINR(amount) {
   if (amount === undefined || amount === null) return '0.00';
   const num = typeof amount === 'number' ? amount : parseFloat(amount);
@@ -175,6 +184,7 @@ function formatINR(amount) {
   return (rest !== '' ? rest.replace(/\B(?=(\d{2})+(?!\d))/g, ',') + ',' : '') + last3 + '.' + dec;
 }
 
+// [Hinglish] Ye function principal, annual interest rate aur tenure (months) ke basis par standard reducing-balance formula se monthly EMI calculate karke return karta hai.
 function calculateEmi(principal, annualRate, tenureMonths) {
   const r = annualRate / 12 / 100;
   const n = tenureMonths;
@@ -186,6 +196,7 @@ function calculateEmi(principal, annualRate, tenureMonths) {
 // ---------------------------------------------------------------------------
 // Age calculation (completed years on a given date)
 // ---------------------------------------------------------------------------
+// [Hinglish] Ye function date of birth aur reference date ke beech poore completed years me customer ki age calculate karke return karta hai.
 function completedAge(dob, onDate) {
   const d = new Date(dob);
   const ref = new Date(onDate);
@@ -198,6 +209,7 @@ function completedAge(dob, onDate) {
 // ---------------------------------------------------------------------------
 // Eligibility evaluation (run at submit time — returns all failed rules)
 // ---------------------------------------------------------------------------
+// [Hinglish] Ye core function loan application ki saari eligibility rules (age, future DOB, income, amount, tenure, FOIR <= 50%) check karta hai aur { eligible, failedRules, emi, foir, rate } object return karta hai.
 function evaluateEligibility(app, customerDob, businessDate) {
   const cfg     = PRODUCT_CONFIG[app.product] || PRODUCT_CONFIG.PERSONAL;
   const P       = parseFloat(app.requested_amount);
@@ -239,6 +251,7 @@ function evaluateEligibility(app, customerDob, businessDate) {
 // ---------------------------------------------------------------------------
 // Row mappers (DB → API)
 // ---------------------------------------------------------------------------
+// [Hinglish] Ye mapper database ke customer row ko clean API JSON object me convert karke return karta hai.
 function mapCustomer(row) {
   if (!row) return null;
   return {
@@ -252,6 +265,7 @@ function mapCustomer(row) {
   };
 }
 
+// [Hinglish] Ye mapper database ke loan_application row ko formatted camelCase API response object me convert karke return karta hai.
 function mapApplication(row) {
   if (!row) return null;
   return {
@@ -284,6 +298,7 @@ function mapApplication(row) {
 // ---------------------------------------------------------------------------
 // Body parser
 // ---------------------------------------------------------------------------
+// [Hinglish] Ye async helper incoming HTTP request stream se JSON body read aur parse karke object return karta hai (invalid JSON par empty object deta hai).
 async function parseBody(req) {
   if (req.body && typeof req.body === 'object') return req.body;
   return new Promise(resolve => {
@@ -299,6 +314,7 @@ async function parseBody(req) {
 // Schema initialisation — idempotent, run once per cold-start
 // ---------------------------------------------------------------------------
 let schemaInitialized = false;
+// [Hinglish] Ye idempotent async function cold-start par saari zaroori database tables, constraints, column migrations aur default users (app_user) create/update karta hai.
 async function ensureSchema(p) {
   if (schemaInitialized) return;
   const ddl = `
@@ -487,6 +503,7 @@ async function ensureSchema(p) {
 // ===========================================================================
 // MAIN HANDLER
 // ===========================================================================
+// [Hinglish] Ye main serverless API handler hai jo CORS headers set karta hai aur saare /api/* endpoints (health, users, customers, applications, review, disburse, history, reports, utilities, alerts, core-banking) ko route aur handle karta hai.
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
@@ -508,6 +525,7 @@ export default async function handler(req, res) {
   // =========================================================================
   // 1. HEALTH CHECK
   // =========================================================================
+  // [Hinglish] Ye endpoint DB connectivity check karta hai aur server health, businessDate aur productConfig JSON return karta hai.
   if (pathname === '/api/health') {
     try {
       const p = getPool();
@@ -532,6 +550,7 @@ export default async function handler(req, res) {
   // =========================================================================
   // 2. USERS
   // =========================================================================
+  // [Hinglish] Ye GET endpoint app_user table se saare system users aur unke roles/branches ki list return karta hai.
   if (pathname === '/api/users' && method === 'GET') {
     try {
       const r = await p.query('SELECT user_id, username, full_name, role, email, branch_code FROM app_user ORDER BY user_id;');
@@ -547,6 +566,7 @@ export default async function handler(req, res) {
   // =========================================================================
   // 3. CUSTOMERS — create, search, list
   // =========================================================================
+  // [Hinglish] Ye route /api/customers par GET (search/list) aur POST (mobile uniqueness aur DOB validation ke sath naya customer create) handle karta hai.
   if (pathname === '/api/customers') {
 
     // ---- GET ----
@@ -618,6 +638,7 @@ export default async function handler(req, res) {
   // =========================================================================
   // 4. APPLICATIONS — list, create draft
   // =========================================================================
+  // [Hinglish] Ye route /api/applications par GET (saari applications list) aur POST (active-application check aur preliminary eligibility ke sath naya DRAFT create) handle karta hai.
   if (pathname === '/api/applications') {
 
     // ---- GET: list applications ----
@@ -734,6 +755,7 @@ export default async function handler(req, res) {
   // =========================================================================
   // 4b. EDIT APPLICATION DRAFT (Allowed ONLY in DRAFT status)
   // =========================================================================
+  // [Hinglish] Ye PUT endpoint sirf DRAFT status wali loan application ke loan/financial details update karta hai aur eligibility dobara evaluate karta hai.
   const editMatch = pathname.match(/^\/api\/applications\/(\d+)$/);
   if (editMatch && method === 'PUT') {
     if (!hasPermission(userRole, 'APPLICATION_DRAFT_EDIT'))
@@ -835,6 +857,7 @@ export default async function handler(req, res) {
   // =========================================================================
   // 5. SUBMIT APPLICATION — full eligibility re-evaluation, all failed rules
   // =========================================================================
+  // [Hinglish] Ye POST endpoint DRAFT application ko submit karta hai, full eligibility check run karke status ko UNDER_REVIEW ya REJECTED set karta hai aur history log karta hai.
   const submitMatch = pathname.match(/^\/api\/applications\/(\d+)\/submit$/);
   if (submitMatch && method === 'POST') {
     if (!hasPermission(userRole, 'APPLICATION_SUBMIT'))
@@ -903,6 +926,7 @@ export default async function handler(req, res) {
   // =========================================================================
   // 6. REVIEW APPLICATION (UNDER_REVIEW → CREDIT_APPROVAL or REJECTED)
   // =========================================================================
+  // [Hinglish] Ye POST endpoint UNDER_REVIEW application par credit officer ka approve/reject decision record karta hai aur history update karta hai.
   const reviewMatch = pathname.match(/^\/api\/applications\/(\d+)\/review$/);
   if (reviewMatch && method === 'POST') {
     if (!hasPermission(userRole, 'APPLICATION_REVIEW'))
@@ -961,6 +985,7 @@ export default async function handler(req, res) {
   // =========================================================================
   // 7. DISBURSE APPLICATION (CREDIT_APPROVAL → DISBURSED, atomic)
   // =========================================================================
+  // [Hinglish] Ye POST endpoint CREDIT_APPROVAL application ko atomically disburse karta hai, duplicate reference check karta hai aur status DISBURSED mark karta hai.
   const disburseMatch = pathname.match(/^\/api\/applications\/(\d+)\/disburse$/);
   if (disburseMatch && method === 'POST') {
     if (!hasPermission(userRole, 'APPLICATION_DISBURSE'))
@@ -1043,6 +1068,7 @@ export default async function handler(req, res) {
   // =========================================================================
   // 8. APPLICATION HISTORY
   // =========================================================================
+  // [Hinglish] Ye GET endpoint kisi specific application ki poori audit/action history chronological order me return karta hai.
   const historyMatch = pathname.match(/^\/api\/applications\/(\d+)\/history$/);
   if (historyMatch && method === 'GET') {
     const appId = parseInt(historyMatch[1], 10);
@@ -1069,6 +1095,7 @@ export default async function handler(req, res) {
   // =========================================================================
   // 9. SIX SQL REPORTS
   // =========================================================================
+  // [Hinglish] Ye section saare 6 SQL reports (/api/reports/* — register, product/branch pipeline, disbursements, overdue, no-disbursement, repeat-applicants) handle karta hai.
   if (pathname.startsWith('/api/reports/')) {
     if (!hasPermission(userRole, 'REPORTS_VIEW'))
       return res.status(403).json({ error: `Access Denied: ${userRole} cannot view reports.` });
@@ -1259,6 +1286,7 @@ export default async function handler(req, res) {
   // =========================================================================
   // 10. UTILITY — run overdue monitor + core banking push
   // =========================================================================
+  // [Hinglish] Ye POST endpoint batch utility run karta hai: overdue UNDER_REVIEW applications ke liye alerts banata hai aur DISBURSED loans ko ng_core_banking me push karke EXIT mark karta hai.
   if (pathname === '/api/utilities/run' && method === 'POST') {
     const client = await p.connect();
     try {
@@ -1371,6 +1399,7 @@ export default async function handler(req, res) {
   // =========================================================================
   // 11. UTILITY CSV EXPORT — pending reviews with OverdueFlag
   // =========================================================================
+  // [Hinglish] Ye GET endpoint saari pending UNDER_REVIEW applications ko DaysWaiting aur OverdueFlag ke sath downloadable CSV format me export karta hai.
   if (pathname === '/api/utilities/csv' && method === 'GET') {
     try {
       const qDate = query.get('businessDate');
@@ -1405,6 +1434,7 @@ export default async function handler(req, res) {
   // =========================================================================
   // 12. SYSTEM ALERTS
   // =========================================================================
+  // [Hinglish] Ye GET endpoint system_alerts table se generate huye saare overdue aur system alerts ki list return karta hai.
   if (pathname === '/api/alerts' && method === 'GET') {
     try {
       const r = await p.query(`
@@ -1422,6 +1452,7 @@ export default async function handler(req, res) {
   // =========================================================================
   // 13. NG_CORE_BANKING log
   // =========================================================================
+  // [Hinglish] Ye GET endpoint ng_core_banking table me synced saare core banking loan records latest-first order me return karta hai.
   if (pathname === '/api/core-banking' && method === 'GET') {
     try {
       const r = await p.query('SELECT * FROM ng_core_banking ORDER BY synced_at DESC;');
@@ -1438,6 +1469,7 @@ export default async function handler(req, res) {
 // ---------------------------------------------------------------------------
 // Local development server
 // ---------------------------------------------------------------------------
+// [Hinglish] Jab ye file directly Node.js se run hoti hai, ye block local HTTP server start karta hai jo /api/* requests ko handler par bhejta hai aur static public files serve karta hai.
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === path.resolve(__filename);
 if (isMain) {
   const PORT = process.env.PORT || 3000;

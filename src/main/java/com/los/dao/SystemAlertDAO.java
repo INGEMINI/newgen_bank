@@ -12,11 +12,13 @@ import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 
+// [Hinglish] Ye DAO class `system_alerts` table ke liye JDBC database operations (idempotent insert aur alert records fetch karna) manage karti hai.
 /**
  * Raw JDBC DAO for System Alerts (Idempotent insertion).
  */
 public class SystemAlertDAO {
 
+    // [Hinglish] Ye method `system_alerts` table mein naya alert insert karta hai aur `(application_id, alert_type)` conflict hone par duplicate ignore kar deta hai; naya alert insert hone par `true` aur pehle se exist karne par `false` return karta hai.
     /**
      * Inserts an alert idempotently.
      *
@@ -39,6 +41,7 @@ public class SystemAlertDAO {
         }
     }
 
+    // [Hinglish] Ye method diye gaye `applicationId` ke saare system alerts ko `created_at` ke descending order mein fetch karta hai aur `List<SystemAlert>` return karta hai.
     public List<SystemAlert> findByApplicationId(Connection conn, Long applicationId) throws SQLException {
         String sql = "SELECT * FROM system_alerts WHERE application_id = ? ORDER BY created_at DESC";
         List<SystemAlert> list = new ArrayList<>();
@@ -61,6 +64,7 @@ public class SystemAlertDAO {
         return list;
     }
 
+    // [Hinglish] Ye method `system_alerts` table se saare alerts ko `created_at` ke descending order mein fetch karta hai aur `List<SystemAlert>` return karta hai.
     public List<SystemAlert> findAll(Connection conn) throws SQLException {
         String sql = "SELECT * FROM system_alerts ORDER BY created_at DESC";
         List<SystemAlert> list = new ArrayList<>();

@@ -6,6 +6,7 @@ import java.time.OffsetDateTime;
 /**
  * DTO for Report 1: Application Register.
  */
+// [Hinglish] Ye DTO class Report 1 (Application Register) ke ek row item ki summary details (customer, product, amount, status, branch) hold karti hai.
 public class ApplicationRegisterItem {
 
     private String applicationNumber;
@@ -20,9 +21,11 @@ public class ApplicationRegisterItem {
     private String branchName;
     private boolean eligible;
 
+    // [Hinglish] Ye default constructor ek khali ApplicationRegisterItem DTO banata hai.
     public ApplicationRegisterItem() {
     }
 
+    // [Hinglish] Niche diye gaye getters aur setters ApplicationRegisterItem ke report fields ko read aur update karne ke liye hain.
     public String getApplicationNumber() { return applicationNumber; }
     public void setApplicationNumber(String applicationNumber) { this.applicationNumber = applicationNumber; }
 

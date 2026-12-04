@@ -18,6 +18,7 @@ import java.util.Set;
  *
  * Terminal States: REJECTED, EXIT
  */
+// [Hinglish] Ye enum loan application ke sabhi lifecycle states aur unke strict state-machine transition rules ko manage karta hai.
 public enum ApplicationStatus {
     DRAFT,
     UNDER_REVIEW,
@@ -27,10 +28,12 @@ public enum ApplicationStatus {
     CORE_BANKING_PUSH,
     EXIT;
 
+    // [Hinglish] Ye method check karta hai ki current status terminal (REJECTED ya EXIT) hai ya nahi, aur boolean return karta hai.
     public boolean isTerminal() {
         return this == REJECTED || this == EXIT;
     }
 
+    // [Hinglish] Ye method check karta hai ki current status se diye gaye nextStatus par transition allowed hai ya nahi, aur true/false return karta hai.
     public boolean canTransitionTo(ApplicationStatus nextStatus) {
         if (this == nextStatus) {
             return false;
@@ -45,6 +48,7 @@ public enum ApplicationStatus {
         };
     }
 
+    // [Hinglish] Ye static method string value ko trim aur case-insensitive match karke corresponding ApplicationStatus enum return karta hai, aur unknown value par IllegalArgumentException throw karta hai.
     public static ApplicationStatus fromString(String val) {
         if (val == null) return null;
         for (ApplicationStatus status : values()) {

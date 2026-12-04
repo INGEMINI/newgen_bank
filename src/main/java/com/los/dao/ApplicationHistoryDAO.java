@@ -16,8 +16,10 @@ import java.util.List;
 /**
  * Raw JDBC DAO for Application History / Audit Trail.
  */
+// [Hinglish] Ye DAO class loan application ki history aur audit trail (status changes aur actions) ko database mein store aur read karne ke liye hai.
 public class ApplicationHistoryDAO {
 
+    // [Hinglish] Ye method application par hue action aur status change (old_status se new_status) ki audit entry 'application_history' table mein insert karta hai; iska return type void hai.
     public void insert(Connection conn, ApplicationHistory history) throws SQLException {
         String sql = """
             INSERT INTO application_history (application_id, action, old_status, new_status, performed_by, performed_at, remarks)
@@ -37,6 +39,7 @@ public class ApplicationHistoryDAO {
         }
     }
 
+    // [Hinglish] Ye method di gayi applicationId ki saari history entries ko performed_at ascending order mein fetch karke List<ApplicationHistory> return karta hai.
     public List<ApplicationHistory> findByApplicationId(Connection conn, Long applicationId) throws SQLException {
         String sql = "SELECT * FROM application_history WHERE application_id = ? ORDER BY performed_at ASC";
         List<ApplicationHistory> list = new ArrayList<>();

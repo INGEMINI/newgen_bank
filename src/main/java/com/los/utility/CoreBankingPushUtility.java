@@ -28,6 +28,7 @@ import java.util.List;
  * atomically inserts them into ng_core_banking, transitions status to EXIT,
  * writes audit trail to application_history, and guarantees zero duplicates or missed records.
  */
+// [Hinglish] Ye background utility DISBURSED loans ko poll karke unhe atomically ng_core_banking table mein sync karti hai, application status ko EXIT par move karti hai aur audit trail log karti hai.
 public class CoreBankingPushUtility implements Runnable {
 
     private final LoanApplicationDAO applicationDAO;
@@ -37,6 +38,7 @@ public class CoreBankingPushUtility implements Runnable {
     private final ApplicationHistoryDAO historyDAO;
     private final UtilityRunDAO runDAO;
 
+    // [Hinglish] Ye default constructor sabhi zaroori DAOs (application, customer, disbursement, coreBanking, history, run) ke naye instances initialize karta hai.
     public CoreBankingPushUtility() {
         this.applicationDAO = new LoanApplicationDAO();
         this.customerDAO = new CustomerDAO();
@@ -46,6 +48,7 @@ public class CoreBankingPushUtility implements Runnable {
         this.runDAO = new UtilityRunDAO();
     }
 
+    // [Hinglish] Ye parameterized constructor dependency injection (jaise testing) ke liye sabhi DAO objects ko accept karke assign karta hai.
     public CoreBankingPushUtility(LoanApplicationDAO applicationDAO, CustomerDAO customerDAO,
                                  DisbursementDAO disbursementDAO, NgCoreBankingDAO coreBankingDAO,
                                  ApplicationHistoryDAO historyDAO, UtilityRunDAO runDAO) {
@@ -57,6 +60,7 @@ public class CoreBankingPushUtility implements Runnable {
         this.runDAO = runDAO;
     }
 
+    // [Hinglish] Ye Runnable.run() method thread/scheduler ke chalne par executeJob() ko call karta hai.
     @Override
     public void run() {
         executeJob();
@@ -65,6 +69,7 @@ public class CoreBankingPushUtility implements Runnable {
     /**
      * Executes the Core Banking Push pipeline and logs the run metrics.
      */
+    // [Hinglish] Ye method DISBURSED pending loans ko fetch karke har ek ko pushSingleLoan() ke zariye sync karta hai, utility_run table mein metrics/status save karta hai aur UtilityRun return karta hai.
     public UtilityRun executeJob() {
         OffsetDateTime startedAt = OffsetDateTime.now();
         UtilityRun runRecord = new UtilityRun("CORE_BANKING_PUSH_UTILITY", startedAt);
@@ -109,6 +114,7 @@ public class CoreBankingPushUtility implements Runnable {
     /**
      * Atomically pushes a single loan into ng_core_banking and updates status to EXIT with history.
      */
+    // [Hinglish] Ye method diye gaye applicationId ke liye isolated ACID transaction mein check karta hai ki loan DISBURSED hai aur duplicate nahi hai, phir customer/disbursement details ng_core_banking mein insert karke status ko EXIT par update karta hai aur true/false return karta hai.
     private boolean pushSingleLoan(Long applicationId) {
         try (Connection conn = DatabaseConfig.getConnection()) {
             conn.setAutoCommit(false);

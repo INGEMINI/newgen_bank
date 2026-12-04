@@ -8,8 +8,10 @@ import java.math.BigDecimal;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+// [Hinglish] Ye test class IndianCurrencyFormatter ke Indian numbering format (lakhs/crores comma pattern) ko verify karti hai.
 public class IndianCurrencyFormatterTest {
 
+    // [Hinglish] Ye test method alag-alag positive, zero aur negative BigDecimal values ko Indian currency format (##,##,###.##) mein check karta hai. Koi value return nahi karta.
     @Test
     @DisplayName("Verify Indian numbering pattern ##,##,###,###.##")
     void testIndianNumberFormatting() {

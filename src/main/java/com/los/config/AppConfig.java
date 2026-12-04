@@ -13,6 +13,7 @@ import java.util.Properties;
  * Reads configuration from Environment Variables (with priority for Vercel/Cloud deployment)
  * and falls back to config.properties (from working directory or classpath).
  */
+// [Hinglish] Ye singleton class poore LOS application ki configuration (DB, Supabase, server port, eligibility limits aur loan product rules) ko environment variables ya config.properties se load aur manage karti hai.
 public class AppConfig {
 
     private static volatile AppConfig instance;
@@ -54,6 +55,7 @@ public class AppConfig {
     private final BigDecimal educationInterestRate;
     private final boolean educationAllowCoBorrower;
 
+    // [Hinglish] Ye private constructor config.properties load karta hai aur DB, Supabase, server port, business date aur loan products (PERSONAL, EDUCATION) ki settings initialize karta hai.
     private AppConfig() {
         loadProperties();
 
@@ -103,6 +105,7 @@ public class AppConfig {
         this.educationAllowCoBorrower = Boolean.parseBoolean(getProperty("product.education.allow_co_borrower", "false"));
     }
 
+    // [Hinglish] Ye thread-safe method double-checked locking use karke AppConfig ka singleton instance banata aur return karta hai.
     public static AppConfig getInstance() {
         if (instance == null) {
             synchronized (AppConfig.class) {
@@ -114,6 +117,7 @@ public class AppConfig {
         return instance;
     }
 
+    // [Hinglish] Ye method pehle working directory mein aur phir classpath par config.properties dhoondh kar Properties object mein load karta hai.
     private void loadProperties() {
         // Try file in root directory first
         File file = new File("config.properties");
@@ -134,6 +138,7 @@ public class AppConfig {
         }
     }
 
+    // [Hinglish] Ye helper method pehle environment variable (envVar) check karta hai, phir properties key (propKey), aur dono missing/empty hone par defaultValue return karta hai.
     private String getEnvOrProperty(String envVar, String propKey, String defaultValue) {
         String val = System.getenv(envVar);
         if (val != null && !val.trim().isEmpty()) {
@@ -146,17 +151,20 @@ public class AppConfig {
         return defaultValue;
     }
 
+    // [Hinglish] Ye helper method properties object se di gayi propKey ki value return karta hai ya na milne par defaultValue deta hai.
     private String getProperty(String propKey, String defaultValue) {
         return properties.getProperty(propKey, defaultValue);
     }
 
     // Getters
+    // [Hinglish] Ye getter database JDBC URL return karta hai aur agar URL mein connectTimeout missing ho toh connectTimeout=3 aur socketTimeout=5 parameters append karta hai.
     public String getDbUrl() { 
         if (dbUrl != null && !dbUrl.contains("connectTimeout")) {
             return dbUrl + (dbUrl.contains("?") ? "&" : "?") + "connectTimeout=3&socketTimeout=5";
         }
         return dbUrl; 
     }
+    // [Hinglish] Niche diye gaye simple getters DB credentials, Supabase keys, server port aur business date return karte hain.
     public String getDbUser() { return dbUser; }
     public String getDbPassword() { return dbPassword; }
     public String getSupabaseUrl() { return supabaseUrl; }
@@ -166,11 +174,13 @@ public class AppConfig {
     public int getServerPort() { return serverPort; }
     public LocalDate getBusinessDate() { return businessDate; }
 
+    // [Hinglish] Ye getters global loan eligibility boundaries (min/max age, max FOIR % aur overdue threshold days) return karte hain.
     public int getMinAge() { return minAge; }
     public int getMaxAge() { return maxAge; }
     public BigDecimal getMaxFoirPercentage() { return maxFoirPercentage; }
     public int getOverdueThresholdDays() { return overdueThresholdDays; }
 
+    // [Hinglish] Ye getters PERSONAL loan product ke rules (amount range, tenure, min income, interest rate aur co-borrower flag) return karte hain.
     public BigDecimal getPersonalMinAmount() { return personalMinAmount; }
     public BigDecimal getPersonalMaxAmount() { return personalMaxAmount; }
     public int getPersonalMinTenure() { return personalMinTenure; }
@@ -179,6 +189,7 @@ public class AppConfig {
     public BigDecimal getPersonalInterestRate() { return personalInterestRate; }
     public boolean isPersonalAllowCoBorrower() { return personalAllowCoBorrower; }
 
+    // [Hinglish] Ye getters EDUCATION loan product ke rules (amount range, tenure, min income, interest rate aur co-borrower flag) return karte hain.
     public BigDecimal getEducationMinAmount() { return educationMinAmount; }
     public BigDecimal getEducationMaxAmount() { return educationMaxAmount; }
     public int getEducationMinTenure() { return educationMinTenure; }

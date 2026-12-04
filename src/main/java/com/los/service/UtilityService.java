@@ -29,6 +29,7 @@ import java.util.List;
  * conn.setAutoCommit(false) explicitly calls conn.commit() on success
  * and conn.rollback() on exception.
  */
+// [Hinglish] Ye service class batch utility jobs (jaise overdue review alerts aur Core Banking CBS push) ko transactional safety ke saath orchestrate karti hai.
 public class UtilityService {
 
     private final LoanApplicationDAO applicationDAO;
@@ -38,6 +39,7 @@ public class UtilityService {
     private final CoreBankingPushUtility coreBankingPushUtility;
     private final AppConfig config;
 
+    // [Hinglish] Default constructor jo saare required DAOs, batch utilities aur AppConfig initialize karta hai.
     public UtilityService() {
         this.applicationDAO = new LoanApplicationDAO();
         this.alertDAO = new SystemAlertDAO();
@@ -50,6 +52,7 @@ public class UtilityService {
     /**
      * Executes the Overdue Review Monitor batch pipeline with strict transaction commit.
      */
+    // [Hinglish] Ye method businessDate aur thresholdDays ke basis par UNDER_REVIEW overdue applications check karta hai, idempotent system alerts create karta hai, run log save karke commit karta hai aur UtilityRun return karta hai.
     public UtilityRun runOverdueReviewMonitor(LocalDate businessDate, int thresholdDays) throws SQLException {
         UtilityRun runRecord = new UtilityRun("OVERDUE_REVIEW_MONITOR", OffsetDateTime.now());
         int processedCount = 0;
@@ -89,6 +92,7 @@ public class UtilityService {
     /**
      * Executes Core Banking CBS push for all disbursed loans with strict transaction commit.
      */
+    // [Hinglish] Ye method disbursed loans ko Core Banking System (CBS) me push karne wala batch job run karta hai aur UtilityRun result return karta hai.
     public UtilityRun runCoreBankingPush() {
         return coreBankingPushUtility.executeJob();
     }
@@ -96,6 +100,7 @@ public class UtilityService {
     /**
      * Runs all automated pipeline utilities sequentially.
      */
+    // [Hinglish] Ye method saari automated batch utilities (Overdue Review Monitor aur Core Banking Push) ko ek ke baad ek chalata hai.
     public void runAllUtilities() throws SQLException {
         runOverdueReviewMonitor(config.getBusinessDate(), config.getOverdueThresholdDays());
         runCoreBankingPush();

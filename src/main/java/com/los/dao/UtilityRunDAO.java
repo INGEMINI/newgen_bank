@@ -15,11 +15,13 @@ import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 
+// [Hinglish] Ye DAO class `utility_run` table mein background utility execution runs ko save aur recent runs ko fetch karne ka kaam karti hai.
 /**
  * Raw JDBC DAO for Utility Execution Runs.
  */
 public class UtilityRunDAO {
 
+    // [Hinglish] Ye method `UtilityRun` record (utility name, start/end time, result, processed counts aur error message) ko `utility_run` table mein insert karta hai, generated `run_id` set karta hai aur wahi `Long` ID return karta hai.
     public Long insert(Connection conn, UtilityRun run) throws SQLException {
         String sql = """
             INSERT INTO utility_run (utility_name, started_at, completed_at, result, applications_processed, alerts_created, error_message)
@@ -53,6 +55,7 @@ public class UtilityRunDAO {
         throw new SQLException("Failed to retrieve generated run_id.");
     }
 
+    // [Hinglish] Ye method `utility_run` table se `started_at` ke descending order mein sabse recent `limit` runs fetch karta hai aur `List<UtilityRun>` return karta hai.
     public List<UtilityRun> findRecent(Connection conn, int limit) throws SQLException {
         String sql = "SELECT * FROM utility_run ORDER BY started_at DESC LIMIT ?";
         List<UtilityRun> list = new ArrayList<>();
