@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Mini Loan Origination System (LOS) - Enterprise Core
 
 A production-grade, dual-channel Mini Loan Origination System (LOS) built with **Java 21**, **Raw JDBC**, **PostgreSQL (Supabase Session Pooler on port 5432)**, and a **Vercel-Ready Serverless Web & REST Architecture**.
@@ -72,3 +73,6 @@ java -cp "target/classes;target/test-classes" com.los.VerificationSuite
   - **Overdue Monitor**: Identifies `UNDER_REVIEW` applications older than 2 calendar days.
   - **Core Banking Push**: Idempotently transfers disbursed loans to Core Banking System CBS and transitions to `EXIT`.
 - **6 Enterprise Parameterized SQL Reports**: Application Register, Product Pipeline, Disbursement Summary, Overdue Reviews, Customers Without Disbursement, Repeat Applicants.
+=======
+# newgen_bank
+>>>>>>> 1a70f7ca0e47dcb024621ad32f08201efc575ce7
