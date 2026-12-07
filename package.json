@@ -16,7 +16,7 @@
     "vercel",
     "serverless"
   ],
-  "author": "Antigravity Engineering",
+  "author": "Mahi Agarwal",
   "license": "UNLICENSED",
   "engines": {
     "node": ">=18.0.0"
