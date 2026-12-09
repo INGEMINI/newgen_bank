@@ -139,3 +139,10 @@ INSERT INTO app_user (username, full_name, role, email, branch_code) VALUES
 ('auditor_neha', 'Neha Kulkarni', 'AUDITOR', 'neha@losbank.in', 'AUDIT01')
 ON CONFLICT (username) DO NOTHING;
 
+-- 9. Persisted System Settings (e.g. configurable Business Date)
+CREATE TABLE IF NOT EXISTS app_settings (
+    setting_key VARCHAR(64) PRIMARY KEY,
+    setting_value TEXT,
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+

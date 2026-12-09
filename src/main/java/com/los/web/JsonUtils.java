@@ -1,8 +1,10 @@
 package com.los.web;
 
+import com.los.config.AppConfig;
 import com.los.config.IndianCurrencyFormatter;
 import com.los.model.ApplicationHistory;
 import com.los.model.ApplicationRegisterItem;
+import com.los.model.ApplicationStatus;
 import com.los.model.Customer;
 import com.los.model.CustomerWithoutDisbursementItem;
 import com.los.model.Disbursement;
@@ -13,7 +15,10 @@ import com.los.model.PipelineSummaryItem;
 import com.los.model.RepeatApplicantItem;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -83,8 +88,18 @@ public class JsonUtils {
     // [Hinglish] Ye method LoanApplication object ko formatted currency aur saare fields ke saath JSON string mein convert karta hai.
     public static String toJson(LoanApplication app) {
         if (app == null) return "null";
+        String daysWaitingJson = "null";
+        boolean overdue = false;
+        if (app.getStatus() == ApplicationStatus.UNDER_REVIEW && app.getSubmittedAt() != null) {
+            AppConfig cfg = AppConfig.getInstance();
+            LocalDate bDate = cfg.getBusinessDate();
+            LocalDate sDate = app.getSubmittedAt().atZoneSameInstant(ZoneOffset.UTC).toLocalDate();
+            long days = ChronoUnit.DAYS.between(sDate, bDate);
+            daysWaitingJson = String.valueOf(days);
+            overdue = days > cfg.getOverdueThresholdDays();
+        }
         return String.format(
-            "{\"applicationId\":%d,\"applicationNumber\":\"%s\",\"customerId\":\"%s\",\"product\":\"%s\",\"branchCode\":\"%s\",\"branchName\":\"%s\",\"requestedAmount\":%s,\"formattedRequestedAmount\":\"%s\",\"tenureMonths\":%d,\"monthlyIncome\":%s,\"existingMonthlyObligations\":%s,\"annualInterestRate\":%s,\"proposedEmi\":%s,\"formattedProposedEmi\":\"%s\",\"foirPercentage\":%s,\"eligible\":%b,\"eligibilityReasons\":\"%s\",\"status\":\"%s\",\"createdAt\":\"%s\",\"submittedAt\":\"%s\",\"decidedAt\":\"%s\",\"reviewerCode\":\"%s\",\"decisionReason\":\"%s\"}",
+            "{\"applicationId\":%d,\"applicationNumber\":\"%s\",\"customerId\":\"%s\",\"product\":\"%s\",\"branchCode\":\"%s\",\"branchName\":\"%s\",\"requestedAmount\":%s,\"formattedRequestedAmount\":\"%s\",\"tenureMonths\":%d,\"monthlyIncome\":%s,\"existingMonthlyObligations\":%s,\"annualInterestRate\":%s,\"proposedEmi\":%s,\"formattedProposedEmi\":\"%s\",\"foirPercentage\":%s,\"eligible\":%b,\"eligibilityReasons\":\"%s\",\"status\":\"%s\",\"createdAt\":\"%s\",\"submittedAt\":\"%s\",\"daysWaiting\":%s,\"overdue\":%b,\"decidedAt\":\"%s\",\"reviewerCode\":\"%s\",\"decisionReason\":\"%s\"}",
             app.getApplicationId() != null ? app.getApplicationId() : 0,
             escape(app.getApplicationNumber()),
             escape(app.getCustomerId()),
@@ -105,6 +120,8 @@ public class JsonUtils {
             app.getStatus() != null ? app.getStatus().name() : "",
             app.getCreatedAt() != null ? app.getCreatedAt().format(DateTimeFormatter.ISO_OFFSET_DATE_TIME) : "",
             app.getSubmittedAt() != null ? app.getSubmittedAt().format(DateTimeFormatter.ISO_OFFSET_DATE_TIME) : "",
+            daysWaitingJson,
+            overdue,
             app.getDecidedAt() != null ? app.getDecidedAt().format(DateTimeFormatter.ISO_OFFSET_DATE_TIME) : "",
             escape(app.getReviewerCode()),
             escape(app.getDecisionReason())

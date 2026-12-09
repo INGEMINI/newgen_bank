@@ -23,7 +23,8 @@ public class AppConfig {
     private final String dbUser;
     private final String dbPassword;
     private final int serverPort;
-    private final LocalDate businessDate;
+    private final LocalDate defaultConfiguredBusinessDate;
+    private volatile LocalDate customBusinessDate;
 
     // Supabase Cloud Project Configuration
     private final String supabaseUrl;
@@ -72,13 +73,14 @@ public class AppConfig {
 
         this.serverPort = Integer.parseInt(getEnvOrProperty("PORT", "server.port", "8085"));
 
-        // Business Date: Defaults to current local date if not explicitly configured
+        // Business Date: Defaults to current local date dynamically if not explicitly configured
         String bDateStr = getEnvOrProperty("BUSINESS_DATE", "app.business_date", "");
         if (bDateStr != null && !bDateStr.trim().isEmpty()) {
-            this.businessDate = LocalDate.parse(bDateStr.trim(), DateTimeFormatter.ISO_LOCAL_DATE);
+            this.defaultConfiguredBusinessDate = LocalDate.parse(bDateStr.trim(), DateTimeFormatter.ISO_LOCAL_DATE);
         } else {
-            this.businessDate = LocalDate.now();
+            this.defaultConfiguredBusinessDate = null;
         }
+        this.customBusinessDate = null;
 
         // Global Eligibility Boundaries
         this.minAge = Integer.parseInt(getProperty("eligibility.min_age", "21"));
@@ -172,7 +174,21 @@ public class AppConfig {
     public String getSupabaseSecretKey() { return supabaseSecretKey; }
     public String getSupabaseJwksUrl() { return supabaseJwksUrl; }
     public int getServerPort() { return serverPort; }
-    public LocalDate getBusinessDate() { return businessDate; }
+    public LocalDate getDefaultBusinessDate() {
+        return defaultConfiguredBusinessDate != null ? defaultConfiguredBusinessDate : LocalDate.now();
+    }
+    public LocalDate getBusinessDate() {
+        return customBusinessDate != null ? customBusinessDate : getDefaultBusinessDate();
+    }
+    public boolean isCustomBusinessDate() {
+        return customBusinessDate != null;
+    }
+    public void setBusinessDate(LocalDate businessDate) {
+        this.customBusinessDate = businessDate;
+    }
+    public void resetBusinessDate() {
+        this.customBusinessDate = null;
+    }
 
     // [Hinglish] Ye getters global loan eligibility boundaries (min/max age, max FOIR % aur overdue threshold days) return karte hain.
     public int getMinAge() { return minAge; }

@@ -23,7 +23,9 @@ import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -236,6 +238,7 @@ public class LoanApplicationService {
                 EligibilityResult result = ruleEngine.evaluate(customer, app, businessDate);
 
                 OffsetDateTime now = OffsetDateTime.now();
+                OffsetDateTime submittedAt = OffsetDateTime.of(businessDate, LocalTime.MIDNIGHT, ZoneOffset.UTC);
                 ApplicationStatus newStatus;
                 String remarks;
 
@@ -243,12 +246,12 @@ public class LoanApplicationService {
                     newStatus = ApplicationStatus.UNDER_REVIEW;
                     remarks = "Application submitted successfully and moved to UNDER_REVIEW.";
                     applicationDAO.updateSubmissionStatus(conn, applicationId, newStatus, true,
-                            result.getFormattedReasons(), now, null, null);
+                            result.getFormattedReasons(), submittedAt, null, null);
                 } else {
                     newStatus = ApplicationStatus.REJECTED;
                     remarks = "Application submitted and REJECTED due to policy criteria failures: " + result.getFormattedReasons();
                     applicationDAO.updateSubmissionStatus(conn, applicationId, newStatus, false,
-                            result.getFormattedReasons(), now, now, result.getFormattedReasons());
+                            result.getFormattedReasons(), submittedAt, now, result.getFormattedReasons());
                 }
 
                 ApplicationHistory history = new ApplicationHistory(

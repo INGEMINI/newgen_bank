@@ -1051,13 +1051,17 @@
                 <option value="ADMIN" data-user="admin_super" selected>ADMIN (Super)</option>
             </select>
         </div>
-        <div class="biz-date-pill">
+        <div class="biz-date-pill" title="Active Business Date (change to test eligibility &amp; overdue reviews)">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
                 <line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/>
                 <line x1="3" y1="10" x2="21" y2="10"/>
             </svg>
-            <span id="businessDateBadge">Business Date: —</span>
+            <label for="businessDateInput" style="font-size:11px;font-weight:600;color:#1a3a7a;white-space:nowrap;">Business Date:</label>
+            <input type="date" id="businessDateInput" onchange="onBusinessDateChanged()"
+                style="font-family:var(--font);font-size:11.5px;font-weight:650;color:#1a3a7a;background:transparent;border:none;outline:none;cursor:pointer;padding:0;">
+            <button type="button" id="btnResetBizDate" class="btn-link" onclick="resetBusinessDate()"
+                title="Reset Business Date to Today" style="display:none;font-size:10.5px;color:#1565c0;margin-left:2px;">Reset</button>
         </div>
     </div>
 </header>
@@ -1118,12 +1122,13 @@
                                 <th class="num">Loan Amount</th>
                                 <th class="num">Proposed EMI</th>
                                 <th>Status</th>
+                                <th>Overdue</th>
                                 <th>Eligible</th>
                                 <th></th>
                             </tr>
                         </thead>
                         <tbody id="dashboardRecentTable">
-                            <tr class="empty-row"><td colspan="8">Loading…</td></tr>
+                            <tr class="empty-row"><td colspan="9">Loading…</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -1316,11 +1321,12 @@
                                 <th class="num">EMI (INR)</th>
                                 <th class="num">FOIR %</th>
                                 <th>Stage</th>
+                                <th>Overdue</th>
                                 <th style="min-width:160px;">Actions</th>
                             </tr>
                         </thead>
                         <tbody id="applicationPipelineTable">
-                            <tr class="empty-row"><td colspan="8">Loading pipeline…</td></tr>
+                            <tr class="empty-row"><td colspan="9">Loading pipeline…</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -1389,7 +1395,7 @@
                         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
                         Trigger All Jobs Now
                     </button>
-                    <a href="/api/utilities/csv" target="_blank" class="btn btn-ghost">
+                    <a href="/api/utilities/csv" id="btnDownloadOverdueCsv" target="_blank" class="btn btn-ghost">
                         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
                         Download Overdue CSV
                     </a>
@@ -1574,15 +1580,85 @@
     let currentRole = 'ADMIN';
     let currentUsername = 'admin_super';
     let currentReportType = 'register';
+    let currentBusinessDate = localStorage.getItem('los_business_date') || '';
+    let defaultBusinessDate = '';
 
-    // [Hinglish] Ye helper function API requests ke liye JSON Content-Type aur active role/user headers (X-User-Role, X-User-Name) build karke return karta hai.
+    // [Hinglish] Ye helper function API requests ke liye JSON Content-Type aur active role/user/business-date headers build karke return karta hai.
     function getAuthHeaders(extra = {}) {
-        return {
+        const headers = {
             'Content-Type': 'application/json',
             'X-User-Role': currentRole,
             'X-User-Name': currentUsername,
             ...extra
         };
+        if (currentBusinessDate) {
+            headers['X-Business-Date'] = currentBusinessDate;
+        }
+        return headers;
+    }
+
+    function updateBusinessDateUI(dateStr, isCustom) {
+        const input = document.getElementById('businessDateInput');
+        if (input && dateStr) input.value = dateStr;
+        const resetBtn = document.getElementById('btnResetBizDate');
+        if (resetBtn) resetBtn.style.display = isCustom ? 'inline' : 'none';
+        const csvLink = document.getElementById('btnDownloadOverdueCsv');
+        if (csvLink) {
+            csvLink.href = getApiHost() + '/api/utilities/csv' + (dateStr ? '?businessDate=' + encodeURIComponent(dateStr) : '');
+        }
+    }
+
+    async function onBusinessDateChanged() {
+        const input = document.getElementById('businessDateInput');
+        const nextDate = input ? input.value : '';
+        if (!nextDate) return;
+        currentBusinessDate = nextDate;
+        localStorage.setItem('los_business_date', nextDate);
+        const isCustom = defaultBusinessDate ? (nextDate !== defaultBusinessDate) : true;
+        updateBusinessDateUI(nextDate, isCustom);
+
+        try {
+            const res = await fetch(getApiHost() + '/api/business-date', {
+                method: 'POST',
+                headers: getAuthHeaders(),
+                body: JSON.stringify({ businessDate: nextDate })
+            });
+            if (res.ok) {
+                const data = await res.json();
+                defaultBusinessDate = data.defaultBusinessDate || defaultBusinessDate;
+                updateBusinessDateUI(data.businessDate || nextDate, Boolean(data.isCustom));
+            }
+        } catch (e) { console.error('onBusinessDateChanged error:', e); }
+
+        showAlert('Business Date changed to: ' + nextDate, true);
+        await loadApplications();
+        if (document.getElementById('view-reports')?.classList.contains('active')) {
+            await loadReport(currentReportType || 'register');
+        }
+        if (document.getElementById('view-utilities')?.classList.contains('active')) {
+            await loadUtilityTables();
+        }
+    }
+
+    async function resetBusinessDate() {
+        localStorage.removeItem('los_business_date');
+        currentBusinessDate = '';
+        try {
+            await fetch(getApiHost() + '/api/business-date', {
+                method: 'POST',
+                headers: getAuthHeaders(),
+                body: JSON.stringify({ reset: true })
+            });
+        } catch (e) { console.error('resetBusinessDate error:', e); }
+        await checkHealth();
+        showAlert('Business Date reset to default: ' + (currentBusinessDate || defaultBusinessDate), true);
+        await loadApplications();
+        if (document.getElementById('view-reports')?.classList.contains('active')) {
+            await loadReport(currentReportType || 'register');
+        }
+        if (document.getElementById('view-utilities')?.classList.contains('active')) {
+            await loadUtilityTables();
+        }
     }
 
     // [Hinglish] Ye function check karta hai ki page file:// protocol se open hua hai ya server se, aur local file mode mein localhost:3000 base URL return karta hai.
@@ -1668,15 +1744,20 @@
     // [Hinglish] Backend `/api/health` endpoint ko call karke Supabase connection status, business date aur project reference sidebar aur topbar mein update karta hai.
     async function checkHealth() {
         try {
-            const res = await fetch(getApiHost() + '/api/health');
+            const headers = currentBusinessDate ? { 'X-Business-Date': currentBusinessDate } : {};
+            const res = await fetch(getApiHost() + '/api/health', { headers });
             if (!res.ok) throw new Error('API status ' + res.status);
             const data = await res.json();
 
             document.getElementById('dbStatusDot').style.backgroundColor = '#43a047';
             document.getElementById('dbStatusText').textContent = 'Supabase Connected';
-            if (data.businessDate) {
-                document.getElementById('businessDateBadge').textContent = 'Business Date: ' + data.businessDate;
+            defaultBusinessDate = data.defaultBusinessDate || data.businessDate || defaultBusinessDate;
+            if (!currentBusinessDate && data.businessDate) {
+                currentBusinessDate = data.businessDate;
             }
+            const activeDate = currentBusinessDate || data.businessDate || '';
+            const isCustom = Boolean(data.isCustomBusinessDate || (activeDate && defaultBusinessDate && activeDate !== defaultBusinessDate));
+            updateBusinessDateUI(activeDate, isCustom);
             if (data.supabase && data.supabase.projectRef) {
                 document.getElementById('supabaseBadge').textContent = 'Supabase: ' + data.supabase.projectRef + ' (Live)';
             }
@@ -1715,6 +1796,8 @@
 
         if (viewName === 'reports') {
             setActiveReport(currentReportType || 'register');
+        } else if (viewName === 'utilities') {
+            loadUtilityTables();
         }
     }
 
@@ -1868,7 +1951,7 @@
     async function loadApplications() {
         const dashTbody = document.getElementById('dashboardRecentTable');
         const pipeTbody = document.getElementById('applicationPipelineTable');
-        const spinner = `<tr class="empty-row"><td colspan="8"><span class="spinner"></span>Fetching from Supabase PostgreSQL…</td></tr>`;
+        const spinner = `<tr class="empty-row"><td colspan="9"><span class="spinner"></span>Fetching from Supabase PostgreSQL…</td></tr>`;
         if (cachedApplications.length === 0) {
             dashTbody.innerHTML = spinner;
             pipeTbody.innerHTML = spinner;
@@ -1908,11 +1991,27 @@
         return `<span class="status-pill status-${status}">${status.replace('_', ' ')}</span>`;
     }
 
+    function overdueBadgeHtml(app) {
+        if (app.status !== 'UNDER_REVIEW') {
+            return '<span class="muted">—</span>';
+        }
+        const days = (app.daysWaiting !== null && app.daysWaiting !== undefined && !isNaN(parseInt(app.daysWaiting, 10)))
+            ? parseInt(app.daysWaiting, 10)
+            : null;
+        const isOverdue = Boolean(app.overdue) || (days !== null && days > 2);
+        if (isOverdue) {
+            const label = days !== null ? `OVERDUE (${days}d)` : 'OVERDUE';
+            return `<span class="status-pill status-REJECTED">${label}</span>`;
+        }
+        const label = days !== null ? `No (${days}d)` : 'No';
+        return `<span class="status-pill status-DRAFT">${label}</span>`;
+    }
+
     // [Hinglish] Dashboard par latest 10 loan applications ko Recent Applications table mein render karta hai.
     function renderDashboardRecent(apps) {
         const tbody = document.getElementById('dashboardRecentTable');
         if (!apps || apps.length === 0) {
-            tbody.innerHTML = '<tr class="empty-row"><td colspan="8">No applications yet. Create your first loan application in the Loan Origination tab.</td></tr>';
+            tbody.innerHTML = '<tr class="empty-row"><td colspan="9">No applications yet. Create your first loan application in the Loan Origination tab.</td></tr>';
             return;
         }
         tbody.innerHTML = apps.slice(0, 10).map(a => `
@@ -1923,6 +2022,7 @@
                 <td class="num">INR ${formatIndianNumber(parseFloat(a.requestedAmount).toFixed(2))}</td>
                 <td class="num">INR ${formatIndianNumber(parseFloat(a.proposedEmi).toFixed(2))}</td>
                 <td>${statusBadgeHtml(a.status)}</td>
+                <td>${overdueBadgeHtml(a)}</td>
                 <td>${a.eligible ? '<span style="color:#2e7d32;font-weight:600;">&#10003; Yes</span>' : '<span style="color:#c62828;font-weight:600;">&#10007; No</span>'}</td>
                 <td><button class="btn-link" onclick="viewAppHistory(${a.applicationId})">Audit Log</button></td>
             </tr>
@@ -1933,7 +2033,7 @@
     function renderPipelineTable(apps) {
         const tbody = document.getElementById('applicationPipelineTable');
         if (!apps || apps.length === 0) {
-            tbody.innerHTML = '<tr class="empty-row"><td colspan="8">Pipeline is empty. No loan applications in the system.</td></tr>';
+            tbody.innerHTML = '<tr class="empty-row"><td colspan="9">Pipeline is empty. No loan applications in the system.</td></tr>';
             return;
         }
         tbody.innerHTML = apps.map(a => {
@@ -1976,6 +2076,7 @@
                     <td class="num">${formatIndianNumber(parseFloat(a.proposedEmi).toFixed(2))}</td>
                     <td class="num">${parseFloat(a.foirPercentage || a.foir || 0).toFixed(2)}%</td>
                     <td>${statusBadgeHtml(a.status)}</td>
+                    <td>${overdueBadgeHtml(a)}</td>
                     <td>${actionBtns}</td>
                 </tr>
             `;
@@ -2226,11 +2327,11 @@
                 </div>`;
         } else if (type === 'overdue') {
             container.innerHTML = `
-                <div style="padding:12px 0 10px;font-size:13px;font-weight:650;color:var(--text-primary);">Applications Pending Review &gt; 2 Calendar Days</div>
+                <div style="padding:12px 0 10px;font-size:13px;font-weight:650;color:var(--text-primary);">Applications Pending Review &gt; 2 Calendar Days ${currentBusinessDate ? `<span class="text-muted text-sm" style="font-weight:400;">(as of ${currentBusinessDate})</span>` : ''}</div>
                 <div class="table-wrap">
                 <table class="data-table">
-                    <thead><tr><th>App Number</th><th>Customer</th><th>Product</th><th class="num">Amount</th><th>Submitted At</th><th class="num">Days Waiting</th></tr></thead>
-                    <tbody>${(!data||data.length===0) ? '<tr class="empty-row"><td colspan="6">No overdue reviews.</td></tr>' : data.map(r=>`<tr><td><strong>${r.applicationNumber}</strong></td><td>${r.customerName}</td><td><span class="chip">${r.product}</span></td><td class="num">${r.formattedAmount}</td><td class="muted">${r.submittedAt}</td><td class="num"><strong style="color:var(--danger);">${r.daysWaiting} days</strong></td></tr>`).join('')}</tbody>
+                    <thead><tr><th>App Number</th><th>Customer</th><th>Product</th><th class="num">Amount</th><th>Submitted At</th><th class="num">Days Waiting</th><th>Overdue</th></tr></thead>
+                    <tbody>${(!data||data.length===0) ? '<tr class="empty-row"><td colspan="7">No overdue reviews.</td></tr>' : data.map(r=>`<tr><td><strong>${r.applicationNumber}</strong></td><td>${r.customerName}</td><td><span class="chip">${r.product}</span></td><td class="num">${r.formattedAmount}</td><td class="muted">${r.submittedAt}</td><td class="num"><strong style="color:var(--danger);">${r.daysWaiting} days</strong></td><td><span class="status-pill status-REJECTED">Yes — OVERDUE</span></td></tr>`).join('')}</tbody>
                 </table>
                 </div>`;
         } else if (type === 'no-disbursement') {

@@ -92,6 +92,7 @@ public class LosHttpHandler implements HttpHandler {
         try {
             // Resolve Dynamic User Security Context from Headers
             UserContext userContext = resolveUserContext(exchange);
+            applyBusinessDateHeaderIfPresent(exchange);
 
             // Static Files
             if (path.equals("/") || path.equals("/index.html") || path.startsWith("/public/")) {
@@ -102,6 +103,12 @@ public class LosHttpHandler implements HttpHandler {
             // Health & System Info (Public)
             if (path.equals("/api/health") && "GET".equalsIgnoreCase(method)) {
                 handleHealth(exchange);
+                return;
+            }
+
+            // Configurable Business Date Endpoint
+            if (path.equals("/api/business-date")) {
+                handleBusinessDate(exchange, method);
                 return;
             }
 
@@ -245,7 +252,7 @@ public class LosHttpHandler implements HttpHandler {
 
         int statusCode = dbOk ? 200 : 503;
         String json = String.format(
-            "{\"status\":\"%s\",\"database\":{\"connected\":%b,\"product\":\"%s\",\"version\":\"%s\",\"host\":\"%s\",\"url\":\"%s\",\"user\":\"%s\",\"error\":%s},\"businessDate\":\"%s\",\"serverPort\":%d,\"supabase\":{\"url\":\"%s\",\"projectRef\":\"ciemfotaaupazeqxxuev\"}}",
+            "{\"status\":\"%s\",\"database\":{\"connected\":%b,\"product\":\"%s\",\"version\":\"%s\",\"host\":\"%s\",\"url\":\"%s\",\"user\":\"%s\",\"error\":%s},\"businessDate\":\"%s\",\"defaultBusinessDate\":\"%s\",\"isCustomBusinessDate\":%b,\"serverPort\":%d,\"supabase\":{\"url\":\"%s\",\"projectRef\":\"ciemfotaaupazeqxxuev\"}}",
             dbOk ? "UP" : "DOWN",
             dbOk,
             JsonUtils.escape(dbProduct),
@@ -255,10 +262,60 @@ public class LosHttpHandler implements HttpHandler {
             JsonUtils.escape(com.los.config.DBConnection.getDbUser()),
             dbError != null ? "\"" + JsonUtils.escape(dbError) + "\"" : "null",
             config.getBusinessDate().toString(),
+            config.getDefaultBusinessDate().toString(),
+            config.isCustomBusinessDate(),
             config.getServerPort(),
             config.getSupabaseUrl()
         );
         sendJsonResponse(exchange, statusCode, json);
+    }
+
+    private void applyBusinessDateHeaderIfPresent(HttpExchange exchange) {
+        String bDateHeader = exchange.getRequestHeaders().getFirst("X-Business-Date");
+        if (bDateHeader != null && bDateHeader.trim().matches("\\d{4}-\\d{2}-\\d{2}")) {
+            try {
+                config.setBusinessDate(LocalDate.parse(bDateHeader.trim(), DateTimeFormatter.ISO_LOCAL_DATE));
+            } catch (Exception ignored) {
+            }
+        }
+    }
+
+    private void handleBusinessDate(HttpExchange exchange, String method) throws IOException {
+        if ("GET".equalsIgnoreCase(method)) {
+            String json = String.format(
+                "{\"businessDate\":\"%s\",\"defaultBusinessDate\":\"%s\",\"isCustom\":%b}",
+                config.getBusinessDate().toString(),
+                config.getDefaultBusinessDate().toString(),
+                config.isCustomBusinessDate()
+            );
+            sendJsonResponse(exchange, 200, json);
+            return;
+        }
+        if ("POST".equalsIgnoreCase(method) || "PUT".equalsIgnoreCase(method)) {
+            String body = readRequestBody(exchange);
+            Map<String, String> map = JsonUtils.parseJsonObject(body);
+            String resetVal = map.get("reset");
+            String nextDate = map.get("businessDate");
+            if ("true".equalsIgnoreCase(resetVal) || nextDate == null || nextDate.trim().isEmpty()) {
+                config.resetBusinessDate();
+            } else {
+                try {
+                    config.setBusinessDate(LocalDate.parse(nextDate.trim(), DateTimeFormatter.ISO_LOCAL_DATE));
+                } catch (Exception e) {
+                    sendJsonResponse(exchange, 400, "{\"error\":\"Invalid businessDate format. Expected YYYY-MM-DD.\"}");
+                    return;
+                }
+            }
+            String json = String.format(
+                "{\"businessDate\":\"%s\",\"defaultBusinessDate\":\"%s\",\"isCustom\":%b}",
+                config.getBusinessDate().toString(),
+                config.getDefaultBusinessDate().toString(),
+                config.isCustomBusinessDate()
+            );
+            sendJsonResponse(exchange, 200, json);
+            return;
+        }
+        sendMethodNotAllowed(exchange);
     }
 
     // [Hinglish] Ye method database se saare app users fetch karke JSON mein return karta hai.
@@ -499,6 +556,14 @@ public class LosHttpHandler implements HttpHandler {
 
     // [Hinglish] Ye method pending reviews ka CSV generate karke downloadable file ke roop mein bhejta hai.
     private void handleDownloadCsv(HttpExchange exchange) throws IOException {
+        Map<String, String> q = parseQueryParams(exchange.getRequestURI().getQuery());
+        String qDate = q.get("businessDate");
+        if (qDate != null && qDate.trim().matches("\\d{4}-\\d{2}-\\d{2}")) {
+            try {
+                config.setBusinessDate(LocalDate.parse(qDate.trim(), DateTimeFormatter.ISO_LOCAL_DATE));
+            } catch (Exception ignored) {
+            }
+        }
         String csv = overdueMonitor.generateCsvString();
         String dateStr = config.getBusinessDate().format(DateTimeFormatter.ofPattern("yyyyMMdd"));
         String filename = "pending_reviews_" + dateStr + ".csv";
@@ -564,7 +629,7 @@ public class LosHttpHandler implements HttpHandler {
     private void addCorsHeaders(HttpExchange exchange) {
         exchange.getResponseHeaders().set("Access-Control-Allow-Origin", "*");
         exchange.getResponseHeaders().set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
-        exchange.getResponseHeaders().set("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Requested-With, X-User-Role, X-User-Name");
+        exchange.getResponseHeaders().set("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Requested-With, X-User-Role, X-User-Name, X-Business-Date");
     }
 
     // [Hinglish] Ye helper method HTTP request ki body stream ko poora read karke UTF-8 string return karta hai.

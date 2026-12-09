@@ -127,9 +127,19 @@ function getMaskedDbUrl() {
   return rawDbUrl.replace(/(password=)[^&;]+/i, '$1******');
 }
 
+function getDefaultBusinessDate() {
+  return process.env.BUSINESS_DATE || localProps['app.business_date'] || new Date().toLocaleDateString('en-CA');
+}
+
+function isValidIsoDate(val) {
+  if (!val || !/^\d{4}-\d{2}-\d{2}$/.test(val)) return false;
+  const d = new Date(val + 'T00:00:00Z');
+  return !isNaN(d.getTime()) && d.toISOString().split('T')[0] === val;
+}
+
 const SUPABASE_CONFIG = {
   url:            process.env.SUPABASE_URL           || localProps['supabase.url']           || `https://${SUPABASE_PROJECT_REF}.supabase.co`,
-  businessDate:   process.env.BUSINESS_DATE          || localProps['app.business_date']       || new Date().toISOString().split('T')[0]
+  get businessDate() { return getDefaultBusinessDate(); }
 };
 
 // ---------------------------------------------------------------------------
@@ -268,6 +278,10 @@ function mapCustomer(row) {
 // [Hinglish] Ye mapper database ke loan_application row ko formatted camelCase API response object me convert karke return karta hai.
 function mapApplication(row) {
   if (!row) return null;
+  const daysWaiting = (row.days_waiting !== null && row.days_waiting !== undefined)
+    ? parseInt(row.days_waiting, 10)
+    : null;
+  const overdue = row.status === 'UNDER_REVIEW' && daysWaiting !== null && daysWaiting > OVERDUE_DAYS;
   return {
     applicationId:              parseInt(row.application_id, 10),
     applicationNumber:          row.application_number,
@@ -289,6 +303,8 @@ function mapApplication(row) {
     status:                     row.status,
     createdAt:                  row.created_at,
     submittedAt:                row.submitted_at instanceof Date ? row.submitted_at.toISOString().split('T')[0] : (row.submitted_at || null),
+    daysWaiting,
+    overdue,
     decidedAt:                  row.decided_at,
     reviewerCode:               row.reviewer_code,
     decisionReason:             row.decision_reason
@@ -413,6 +429,12 @@ async function ensureSchema(p) {
       branch_code VARCHAR(20) DEFAULT 'BR001',
       created_at  TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
     );
+
+    CREATE TABLE IF NOT EXISTS app_settings (
+      setting_key   VARCHAR(64) PRIMARY KEY,
+      setting_value TEXT,
+      updated_at    TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+    );
   `;
   const migrations = [
     `ALTER TABLE disbursement ADD COLUMN IF NOT EXISTS reference VARCHAR(50);`,
@@ -504,6 +526,19 @@ async function ensureSchema(p) {
 // MAIN HANDLER
 // ===========================================================================
 // [Hinglish] Ye main serverless API handler hai jo CORS headers set karta hai aur saare /api/* endpoints (health, users, customers, applications, review, disburse, history, reports, utilities, alerts, core-banking) ko route aur handle karta hai.
+async function resolveBusinessDate(req, p, query) {
+  const qDate = query && query.get('businessDate');
+  if (isValidIsoDate(qDate)) return { businessDate: qDate, isCustom: qDate !== getDefaultBusinessDate() };
+  const hDate = req.headers['x-business-date'];
+  if (isValidIsoDate(hDate)) return { businessDate: hDate, isCustom: hDate !== getDefaultBusinessDate() };
+  try {
+    const r = await p.query("SELECT setting_value FROM app_settings WHERE setting_key='business_date';");
+    const dbDate = r.rows[0]?.setting_value;
+    if (isValidIsoDate(dbDate)) return { businessDate: dbDate, isCustom: true };
+  } catch (_) {}
+  return { businessDate: getDefaultBusinessDate(), isCustom: false };
+}
+
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
@@ -518,9 +553,6 @@ export default async function handler(req, res) {
 
   const userRole = (req.headers['x-user-role'] || 'ADMIN').toUpperCase();
   const userName = req.headers['x-user-name'] || 'admin_super';
-  const businessDate = (req.headers['x-business-date'] && /^\d{4}-\d{2}-\d{2}$/.test(req.headers['x-business-date']))
-    ? req.headers['x-business-date']
-    : SUPABASE_CONFIG.businessDate;
 
   // =========================================================================
   // 1. HEALTH CHECK
@@ -532,11 +564,14 @@ export default async function handler(req, res) {
       await ensureSchema(p);
       const r = await p.query('SELECT version() AS v, current_database() AS db, current_user AS u;');
       const ver = r.rows[0]?.v || 'PostgreSQL';
+      const { businessDate, isCustom } = await resolveBusinessDate(req, p, query);
       return res.status(200).json({
         status: 'UP',
         environment: 'Vercel Serverless',
         database: { status: 'CONNECTED', product: ver.split(' ')[0], version: ver, host: dbHost, url: getMaskedDbUrl(), user: dbUser, connected: true },
-        businessDate: SUPABASE_CONFIG.businessDate,
+        businessDate,
+        defaultBusinessDate: getDefaultBusinessDate(),
+        isCustomBusinessDate: isCustom,
         productConfig: PRODUCT_CONFIG
       });
     } catch (err) {
@@ -546,6 +581,47 @@ export default async function handler(req, res) {
 
   const p = getPool();
   await ensureSchema(p);
+  const { businessDate, isCustom: isCustomBusinessDate } = await resolveBusinessDate(req, p, query);
+
+  // =========================================================================
+  // 1b. BUSINESS DATE — get / update / reset persisted business date
+  // =========================================================================
+  if (pathname === '/api/business-date') {
+    if (method === 'GET') {
+      return res.status(200).json({
+        businessDate,
+        defaultBusinessDate: getDefaultBusinessDate(),
+        isCustom: isCustomBusinessDate
+      });
+    }
+    if (method === 'POST' || method === 'PUT') {
+      const body = await parseBody(req);
+      try {
+        if (body.reset || !body.businessDate) {
+          await p.query("DELETE FROM app_settings WHERE setting_key='business_date';");
+          const defDate = getDefaultBusinessDate();
+          return res.status(200).json({ businessDate: defDate, defaultBusinessDate: defDate, isCustom: false });
+        }
+        const nextDate = String(body.businessDate).trim();
+        if (!isValidIsoDate(nextDate)) {
+          return res.status(400).json({ error: 'Invalid businessDate format. Expected YYYY-MM-DD.' });
+        }
+        await p.query(
+          `INSERT INTO app_settings (setting_key, setting_value, updated_at)
+           VALUES ('business_date', $1, NOW())
+           ON CONFLICT (setting_key) DO UPDATE SET setting_value = EXCLUDED.setting_value, updated_at = NOW();`,
+          [nextDate]
+        );
+        return res.status(200).json({
+          businessDate: nextDate,
+          defaultBusinessDate: getDefaultBusinessDate(),
+          isCustom: true
+        });
+      } catch (err) {
+        return res.status(500).json({ error: 'Failed to update business date: ' + getFriendlyDbError(err) });
+      }
+    }
+  }
 
   // =========================================================================
   // 2. USERS
@@ -613,7 +689,7 @@ export default async function handler(req, res) {
       const dobDate = new Date(body.dateOfBirth);
       if (isNaN(dobDate.getTime()))
         return res.status(400).json({ error: 'Invalid date of birth.' });
-      if (dobDate > new Date(SUPABASE_CONFIG.businessDate))
+      if (dobDate > new Date(businessDate))
         return res.status(400).json({ error: 'Date of birth cannot be a future date.' });
 
       try {
@@ -647,11 +723,16 @@ export default async function handler(req, res) {
         return res.status(403).json({ error: `Access Denied: ${userRole} cannot read applications.` });
       try {
         const r = await p.query(`
-          SELECT a.*, c.name AS customer_name
+          SELECT a.*, c.name AS customer_name,
+                 CASE
+                   WHEN a.status = 'UNDER_REVIEW' AND a.submitted_at IS NOT NULL
+                   THEN ($1::DATE - (a.submitted_at AT TIME ZONE 'UTC')::DATE)
+                   ELSE NULL
+                 END AS days_waiting
           FROM   loan_application a
           LEFT JOIN customer c ON a.customer_id = c.customer_id
           ORDER BY a.created_at DESC;
-        `);
+        `, [businessDate]);
         return res.status(200).json(r.rows.map(mapApplication));
       } catch (err) {
         return res.status(500).json({ error: 'Database error fetching applications: ' + getFriendlyDbError(err) });
@@ -893,7 +974,7 @@ export default async function handler(req, res) {
 
       await client.query(
         `UPDATE loan_application
-         SET status=$1, submitted_at=$2, proposed_emi=$3, foir_percentage=$4,
+         SET status=$1, submitted_at=($2::DATE)::TIMESTAMP AT TIME ZONE 'UTC', proposed_emi=$3, foir_percentage=$4,
              annual_interest_rate=$5, eligible=$6, eligibility_reasons=$7
          WHERE application_id=$8;`,
         [newStatus, businessDate, emi, foir, rate, eligible, reasons, appId]
@@ -907,8 +988,16 @@ export default async function handler(req, res) {
 
       await client.query('COMMIT');
       const updated = await p.query(
-        'SELECT a.*, c.name AS customer_name FROM loan_application a LEFT JOIN customer c ON a.customer_id=c.customer_id WHERE a.application_id=$1;',
-        [appId]
+        `SELECT a.*, c.name AS customer_name,
+                CASE
+                  WHEN a.status = 'UNDER_REVIEW' AND a.submitted_at IS NOT NULL
+                  THEN ($2::DATE - (a.submitted_at AT TIME ZONE 'UTC')::DATE)
+                  ELSE NULL
+                END AS days_waiting
+         FROM loan_application a
+         LEFT JOIN customer c ON a.customer_id=c.customer_id
+         WHERE a.application_id=$1;`,
+        [appId, businessDate]
       );
       return res.status(200).json({
         ...mapApplication(updated.rows[0]),
@@ -1211,12 +1300,12 @@ export default async function handler(req, res) {
         const r = await p.query(`
           SELECT a.application_number, c.name AS customer_name, a.product,
                  a.requested_amount, a.submitted_at,
-                 ($1::DATE - a.submitted_at::DATE) AS days_waiting
+                 ($1::DATE - (a.submitted_at AT TIME ZONE 'UTC')::DATE) AS days_waiting
           FROM loan_application a
           LEFT JOIN customer c ON a.customer_id = c.customer_id
           WHERE a.status = 'UNDER_REVIEW'
             AND a.submitted_at IS NOT NULL
-            AND ($1::DATE - a.submitted_at::DATE) > ${OVERDUE_DAYS}
+            AND ($1::DATE - (a.submitted_at AT TIME ZONE 'UTC')::DATE) > ${OVERDUE_DAYS}
           ORDER BY days_waiting DESC;
         `, [businessDate]);
         return res.status(200).json(r.rows.map(row => ({
@@ -1225,7 +1314,8 @@ export default async function handler(req, res) {
           product:           row.product || '',
           formattedAmount:   'INR ' + formatINR(row.requested_amount),
           submittedAt:       row.submitted_at instanceof Date ? row.submitted_at.toISOString().split('T')[0] : String(row.submitted_at),
-          daysWaiting:       parseInt(row.days_waiting, 10)
+          daysWaiting:       parseInt(row.days_waiting, 10),
+          overdue:           true
         })));
       }
 
@@ -1297,7 +1387,7 @@ export default async function handler(req, res) {
         SELECT application_id FROM loan_application
         WHERE status = 'UNDER_REVIEW'
           AND submitted_at IS NOT NULL
-          AND ($1::DATE - submitted_at::DATE) > ${OVERDUE_DAYS};
+          AND ($1::DATE - (submitted_at AT TIME ZONE 'UTC')::DATE) > ${OVERDUE_DAYS};
       `, [businessDate]);
 
       let alertsCreated = 0;
@@ -1403,11 +1493,11 @@ export default async function handler(req, res) {
   if (pathname === '/api/utilities/csv' && method === 'GET') {
     try {
       const qDate = query.get('businessDate');
-      const csvBusinessDate = (qDate && /^\d{4}-\d{2}-\d{2}$/.test(qDate)) ? qDate : businessDate;
+      const csvBusinessDate = isValidIsoDate(qDate) ? qDate : businessDate;
       const r = await p.query(`
         SELECT a.application_number, c.name AS customer_name, a.customer_id, a.product,
                a.branch_code, a.requested_amount, a.submitted_at,
-               ($1::DATE - a.submitted_at::DATE) AS days_waiting
+               ($1::DATE - (a.submitted_at AT TIME ZONE 'UTC')::DATE) AS days_waiting
         FROM loan_application a
         LEFT JOIN customer c ON a.customer_id = c.customer_id
         WHERE a.status = 'UNDER_REVIEW' AND a.submitted_at IS NOT NULL

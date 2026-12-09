@@ -299,12 +299,12 @@ public class LoanApplicationDAO {
                 la.product,
                 la.requested_amount,
                 la.submitted_at,
-                (?::DATE - la.submitted_at::DATE) AS days_waiting
+                (?::DATE - (la.submitted_at AT TIME ZONE 'UTC')::DATE) AS days_waiting
             FROM loan_application la
             JOIN customer c ON la.customer_id = c.customer_id
             WHERE la.status = 'UNDER_REVIEW'
               AND la.submitted_at IS NOT NULL
-              AND (?::DATE - la.submitted_at::DATE) > ?
+              AND (?::DATE - (la.submitted_at AT TIME ZONE 'UTC')::DATE) > ?
             ORDER BY days_waiting DESC, la.submitted_at ASC
         """;
         List<OverdueReviewItem> list = new ArrayList<>();
